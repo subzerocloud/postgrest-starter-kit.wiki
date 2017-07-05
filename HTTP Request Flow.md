@@ -1,4 +1,3 @@
-# HTTP Request Flow
 A picture worth a thousand words
 
 The first component in that stack that an HTTP request reaches is OpenResty (Nginx + Lua).

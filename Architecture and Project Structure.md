@@ -1,5 +1,3 @@
-# Architecture and Project Structure
-
 From the architecture point of view, this setup tries to leverage the powerful features already present in the stack instead of implementing everything on one particular place (and in one particular language). You might ask your self "who does that, why the headache of multiple languages in one stack" but it'll say ... "you do, you've been doing that for a while and actually liking it" :)
 
 Think of how you usually implement a web page, you start with some HTML and define an overall structure, then you add some CSS to style it, then you bring in Javascript to add interactivity. How would the amount of work you need to do change (how much more complicated the code would be) if you for example tried to style everything in HTML or what if you tried to do everything in Javascript, create dom nodes and style them, it wouldn't be very nice, would it? :) (I do know that React ecosystem is actually trying to do that, and there is a logic there, but they still had to invent JSX)

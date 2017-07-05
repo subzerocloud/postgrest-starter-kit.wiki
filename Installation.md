@@ -1,5 +1,3 @@
-# Installation
-
 Install [Docker](https://www.docker.com/community-edition) for you platform.
 
 Clone the repo and launch the app:
