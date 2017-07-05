@@ -1,5 +1,5 @@
 Assuming you have the stack up and running, here are the basic api calls.
-For more in-depth reference check PostgREST [tutorials](https://postgrest.com/en/stable/tutorials/tut0.html) and the [api reference] (https://postgrest.com/en/stable/api.html)
+For more in-depth reference check PostgREST [tutorials](https://postgrest.com/en/stable/tutorials/tut0.html) and the [api reference](https://postgrest.com/en/stable/api.html)
 
 **Note**: by default in the starter kit, we have a uri prefix `/rest` compared to the PostgREST docs
 
