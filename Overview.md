@@ -1,5 +1,3 @@
-# Overview
-
 So what is this? Isn't PostgREST supposed to be just a binary that you connect to your database and you instantly get a REST api? Why the starter kit?
 Yes, that is all true, and for simple usecases, particularly in cases where you want to expose some data for reading, but if you want completely replace your backend stack then things are a little more complicated. 
 
