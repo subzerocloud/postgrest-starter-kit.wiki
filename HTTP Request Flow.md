@@ -1,4 +1,5 @@
-A picture worth a thousand words
+
+![Rquest Flow](https://github.com/subzerocloud/postgrest-starter-kit/wiki/request-flow.png?raw=true "Request Flow")
 
 The first component in that stack that an HTTP request reaches is OpenResty (Nginx + Lua).
 The main job of openresty is to route requests and give you the possibility to alter the shape of the request (and response on the way back) while it's in flight between the browser and PostgREST. Within Openresty, the request flows through a few subcomponents, don't worry, all of this happens in memory and is very efficient.
