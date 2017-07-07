@@ -1,6 +1,7 @@
-- [Home]()
+- [Home](Home)
 - [Overview](Overview)
 - [Installation](Installation)
 - [Architecture and Project Structure](Architecture-and-Project-Structure)
 - [HTTP Request Flow](HTTP-Request-Flow)
 - [PostgREST Crash Course](PostgREST-Crash-Course)
+- [Useful PostgreSQL Concepts](Useful-PostgreSQL-Concepts)

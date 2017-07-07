@@ -22,3 +22,5 @@ Again you can make any call to an external system here, you can add additional h
 Also within that hook, you can decide if you want to even alter the response body (json payload).
 
 This was the last step, after you've had the chance to interact with the response, it's sent back to the client (the browser).
+
+We haven't talked so far about RabbitMQ that sits below the database. We've said before that the lua hooks are the place where you can add some custom logic. That code however is executed synchronously and that is exactly what you need probably but there are a lot situations where the additional work you need to do can be executed asynchronously, like send a email, log an even in another system, implement live updates. For cases like this, it's better to use RabbitMQ. From the database you can generate an event, from a trigger or a stored procedure, that event ends up in RabbitMQ (with the help of pg-amqp-bridge) and from there you can route it in complex ways to multiple consumers which can be phones/browsers listening for live updates or separate worker scripts that do some work with the event.

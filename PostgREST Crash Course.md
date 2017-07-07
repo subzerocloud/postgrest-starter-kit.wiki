@@ -47,7 +47,7 @@ curl -s -X PATCH \
 -H "Authorization: Bearer $JWT_TOKEN" \
 -H 'Prefer: return=representation' \
 -d '{"name":"Updated name"}'  \
-"http://localhost:8080/rest/items/id?select=id,name"
+"http://localhost:8080/rest/items/1?select=id,name"
 ```
 
 Delete one item (and get back it's details before deleting it)
