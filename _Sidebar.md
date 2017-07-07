@@ -5,3 +5,4 @@
 - [HTTP Request Flow](HTTP-Request-Flow)
 - [PostgREST Crash Course](PostgREST-Crash-Course)
 - [PostgreSQL Concepts](PostgreSQL-Concepts)
+- [Athentication / Authorization Flow](Athentication-Authorization-Flow)
