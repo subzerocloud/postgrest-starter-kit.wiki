@@ -4,7 +4,7 @@ Clone the repo and launch the app:
 
 ```bash
 git clone --single-branch https://github.com/subzerocloud/postgrest-starter-kit example-api
-cd example-api                  # Change current directory to the newly created one
+cd example-api                  # Change the current directory to the newly created one
 docker-compose up -d            # Launch Docker containers
 ```
 

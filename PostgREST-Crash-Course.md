@@ -1,7 +1,7 @@
-Assuming you have the stack up and running, here are the basic api calls.
+Assuming you have the stack up and running, here are the basic API calls you can make.
 For more in-depth reference check PostgREST [tutorials](https://postgrest.com/en/stable/tutorials/tut0.html) and the [api reference](https://postgrest.com/en/stable/api.html)
 
-**Note**: by default in the starter kit, we have a uri prefix `/rest` compared to the PostgREST docs
+**Note**: by default in the starter kit, we have a URI prefix `/rest` compared to the PostgREST docs
 
 Get one item
 ```bash
@@ -23,7 +23,7 @@ Embed related entities
 curl http://localhost:8080/rest/items?id=eq.1&select=id,name,subitems(id,name)
 ```
 
-Apply filters to the embedded items (the filters work on the second level, i.e the list of items returned won't be afected by filters applied to subitems)
+Apply filters to the embedded items (the filters work on the second level, i.e., the list of items returned won't be affected by filters used on subitems)
 ```bash
 curl http://localhost:8080/rest/items?id=eq.1&select=id,name,subitems(id,name)&subitems.name=like.%subitem%
 ```
@@ -36,7 +36,7 @@ curl -s -X POST \
 http://localhost:8080/rest/items?select=id
 ```
 
-Usually requests will need to be authenticated so you'll also need to send the needed header
+Usually, requests will need to be authenticated, so you'll also need to send the required header
 ```bash
 -H "Authorization: Bearer $JWT_TOKEN" 
 ```
@@ -50,7 +50,7 @@ curl -s -X PATCH \
 "http://localhost:8080/rest/items/1?select=id,name"
 ```
 
-Delete one item (and get back it's details before deleting it)
+Delete one item (and get back its details before deleting it)
 ```bash
 curl -s -X DELETE \
 -H "Authorization: Bearer $JWT_TOKEN" \
