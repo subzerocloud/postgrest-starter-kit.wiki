@@ -1,3 +1,4 @@
+### Json Web Tokens
 PostgREST uses [Json Web Tokens](https://jwt.io) to authenticate users.
 A JWT looks like this 
 
@@ -17,10 +18,11 @@ The payload for the above token is
 PostgREST specifically cares about the `role` key. This property decides what specific database users we need to switch into before executing the request (so that the authorization policies we defined take effect).
 PostgREST will also check the `exp` field which should be a Unix timestamp to see if the token is still valid. Every other property is just communicated to the database, PostgREST does not take any action based on that. One such property is `user_id`. It's a custom field for the starter kit. Based on this property from the JWT, we have defined some RLS policies which decide what rows a user is allowed to see.
 
-PostgREST does not have any logic inside it to generate JWT tokens (it used to) because they can be created by any other script or even by a 3rd party service like [Auth0](https://auth0.com/). In this starter kit we've chosen the most simple implementation which will suffice for most use cases. We generate the JWT token directly in the database. Take a look at the [login function](https://github.com/subzerocloud/postgrest-starter-kit/blob/master/db/src/api/login.sql); I bet you'll instantly see what's going on there.
+PostgREST does not have any logic inside it to generate JWT tokens (it used to) because they can be created by any other script or even by a 3rd party service like [Auth0](https://auth0.com/). In this starter kit, we've chosen the most simple implementation which will suffice for most use cases. We generate the JWT token directly in the database. Take a look at the [login function](https://github.com/subzerocloud/postgrest-starter-kit/blob/master/db/src/api/login.sql); I bet you'll instantly see what's going on there.
 
 Ok, so now the client has this token after calling the login function. Next time he wants to make a request, the can communicate his identity to the application by sending the following header
 
+### Authorization
 ```
 Authorization: Bearer JWT_TOKEN_GOES_HERE
 ```
@@ -30,6 +32,7 @@ We use this method in [subZero](https://subzero.cloud) to signal the authenticat
 
 When PostgREST receives such a request, the first thing it will do is check if the token is valid using the secret key, once that is done, it will check if it did not expire by looking at the `exp` key in the payload. If all that is ok, we move on to the next stage.
 
+### A Sample Transaction
 The first thing to do is open a transaction.
 At this point, if the JWT payload contains the `role` key, PostgREST will switch to that, then it will set different context variables like request headers and other keys from the JWT payload.
 Only when the above is done, PostgREST will execute the main query.
@@ -74,9 +77,13 @@ COMMIT;
 
 Whenever you want to understand what's going on or debug the request, you take a look a the pg_source CTE (Common Table Expression, the query inside the WITH statement) and see if it's doing what you think it should be doing.
 
+### Mental Model
 Now I will lay out a mental model of how to think about the steps the database uses to execute this query, in reality, it's a more efficient process.
-When the database is executing that query, the first thing that it will check is if `webuser` has the right to run SELECT against the `api.items` view and also check each column if it's available for querying. That's because you can have something like a table `employees` with columns `id, name, salary` and you can specify that `admin` and the right to view all columns but `employee` only `id` and `name`.
+
+When the database is executing that query, it will check is if `webuser` has the right to run SELECT against the `api.items` view and also check each column if it's available for querying. That's because you can have something like a table `employees` with columns `id, name, salary` and you can specify that `admin` and the right to view all columns but `employee` only `id` and `name`.
+
 Once these checks pass, the database will try to execute the definition of the `api.items` view, which is basically `SELECT * FROM data.items`, with the privileges of the view owner (usually the user that created the view). It's all very strict :). In our case, we set the view owner to a user called `api`. If the check passes, the database will execute the `SELECT *` query.
+
 Now to the `api` user, it looks like he will be getting all the rows from the `data.items` table but we are not done yet. 
 Before PostgreSQL executes that query, it will check if that table has row level security enabled and there are policies that apply to the current user (the current user is the view owner `api` and not the original one that executed the top query `webuser`). 
 
@@ -90,7 +97,7 @@ WHERE
  (private = false)
 ```
 
-Once we have the correct rows returned from the `data.items` table, they are communicated to the view. At this point, the top conditions of the request are applied (`WHERE  "api"."items"."id" = '1'::unknown`), and the api call will return the resulting rows (after encoding them to JSON).
+Once we have the correct rows returned from the `data.items` table, they are returned to the view. At this point, the top conditions of the request are applied (`WHERE  "api"."items"."id" = '1'::unknown`), and the api call will return the resulting rows (after encoding them to JSON).
 
 
 
