@@ -2,7 +2,7 @@
 
 ### Data Schema
 
-We'll start by creating all the tables that will hold the data and place them in a separate schema called `data`. There is no particular requirement to have the tables in that schema nor do they all have to be in a single schema, but for the purpose of this tutorial let's keep them there, it will give us an understanding of how your models are decoupled from the api you expose.
+We'll start by creating all the tables that will hold the data and place them in a separate schema called `data`. There is no particular requirement to have the tables in that schema nor do they all have to be in a single schema, but for the purpose of this tutorial let's keep them there, it will give us an understanding of how your models are decoupled from the API you expose.
 
 Create one file per table (notice we already have a users.sql file)
 
@@ -74,7 +74,7 @@ create index task_comments_project_id_index on data.task_comments(project_id);
 ```
 
 We added `user_id` column on each table because it will help us later with enforcing access rights for each row with a simple rule (instead of doing complicated joins).
-Having two separate tables for comments (task_comments, project_comments) is not the best schema design and it's a bit forced but it will be useful for this tutorial to showcase how the api can be decoupled from the underlying tables.
+Having two separate tables for comments (task_comments, project_comments) is not the best schema design and it's a bit forced but it will be useful for this tutorial to showcase how the API can be decoupled from the underlying tables.
 
 
 Edit `sql/data/schema.sql` to look like this
@@ -94,7 +94,7 @@ create schema data;
 
 ### Api Schema
 
-This scehma (`api`) will be the schema that we will be exposing for REST and GraphQL. It will contain only views and stored procedures.
+This schema (`api`) will be the schema that we will be exposing for REST. It will contain only views and stored procedures.
 Create one file per view (ignore the other files that are there for the moment)
 
 ```sql
@@ -151,13 +151,15 @@ grant usage on schema api to webuser;
 ```
 
 Notice how we were able to expose only the fields we wanted and only the tables we wanted. We could have renamed the columns also, for example maybe your front end devs turn their faces in disgust when the see something like `first_name`, no worries, you can make them happy and rename that column in the view to `firstName` and everything will work just fine.
-We also inherited a `data` schema which has two separate tables to hold the comments but for the api we were able to expose them using a single entity and hide the underlying tables (we'll get back to making insert/update/delete work for it a bit later). This is how you can elegantly decouple your implementation details (the underlying source tables) from the api you expose, using views or in more complex cases, stored procedures.
+We also inherited a `data` schema which has two separate tables to hold the comments but for the API, we were able to expose them using a single entity and hide the underlying tables (we'll get back to making insert/update/delete work for it a bit later). 
+
+This is how you can elegantly decouple your implementation details (the underlying source tables) from the API you expose, using views or in more complex cases, stored procedures.
 
 ### Sample Data
 
 It's no fun testing with empty tables, let's add some sample data but instead of writing long boring sql statements we'll use [datafiller](https://www.cri.ensmp.fr/people/coelho/datafiller.html) to generate some data.
 
-If we were to directly run it on our current schema we would have the same number of items in each table but usually we want a different distribution so let's tell `datafiller` to do that for us by adding a few small comments.
+If we were to directly run it on our current schema we would have the same number of items in each table but usually, we want a different distribution so let's tell `datafiller` to do that for us by adding a few small comments.
 
 Find the respective files in `sql/data/` directory and add the comment for each one.
 Make sure each file ends with an empty new line (we'll need that a bit later when we will use the `cat` command)
@@ -205,9 +207,7 @@ Let's generate some data
   exit
 ```
 If you want to generate more data, you just change the size parameter.
-This cool program (datafiller) has a lot more nice feature that will allow you to generate even nicer data, for example use real person names instead of random text. Check the documentation [here](https://www.cri.ensmp.fr/people/coelho/datafiller.html)
-
-
+This cool program (datafiller) has a lot more nice feature that will allow you to generate even nicer data, for example, use real person names instead of random text. Check the documentation [here](https://www.cri.ensmp.fr/people/coelho/datafiller.html)
 
 Since we have some data in the tables let's see how far did we get.
 
@@ -218,7 +218,7 @@ curl -H "Authorization: Bearer $JWT_TOKEN" http://localhost:8080/rest/clients
 {"hint":null,"details":null,"code":"42501","message":"permission denied for relation clients"}
 ```
 
-Believe it or not, this is a good thing :), we added a bunch of tables and views but this does not mean the api users can just access them, we need to explicitly state who can access what resource.
+Believe it or not, this is a good thing :), we added a bunch of tables and views but this does not mean the API users can just access them, we need to explicitly state who can access what resource.
 
 ## Securing your API
 
@@ -258,15 +258,15 @@ curl -H "Authorization: Bearer $JWT_TOKEN" http://localhost:8080/rest/clients
 ```
 Look at that :)!
 
-So we have our api, nice and decoupled, but as things stand now, anyone (that can login) is able to modify the existing data and see all of it. I would not want to use a system where everyone can see all my clients and projects. We will fix that but before we get to it, an interlude.
+So we have our API, nice and decoupled, but as things stand now, anyone (that can login) is able to modify the existing data and see all of it. I would not want to use a system where everyone can see all my clients and projects. We will fix that but before we get to it, an interlude.
 
 ### The magic "webusers" role and the mystery $JWT token
 
-You are probably wondering "What's up with that, where does that role come from and why this hardcoded `$JWT` token just works on my system? It does not seem very secure to me.".
+You are probably wondering "What's up with that, where does that role come from and why this hard coded `$JWT` token just works on my system? It does not seem very secure to me.".
 
-Well, there is nothing magic about it, the `webuser` role is defined in `sql/global/roles.sql` and for this tutorial it suits us just fine, we only need to differentiate between logged in users (webuser) and the rest (anonymous). Although you can use specific roles to mean specific users (alice, bob) you'll probably use database roles to mean groups of users (admin,employee,customer). Notice how in the `users` table we have a column `user_type` and it's value is `webuser`.
+Well, there is nothing magic about it, the `webuser` role is defined in `sql/global/roles.sql` and for this tutorial it suits us just fine, we only need to differentiate between logged-in users (webuser) and the rest (anonymous). Although you can use specific roles to mean specific users (alice, bob) you'll probably use database roles to mean groups of users (admin, employee, customer). Notice how in the `users` table we have a column `user_type` and its value is `webuser`.
 
-Now about the mystery `JWT` token. I was only able to generate a valid token (that does not expire) because I knew the secret with which Sub0 is started (which is `secret` and is defined in `.env`). Head over to [jwt.io](http://jwt.io) site and paste in the token
+Now about the mystery `JWT` token. I was only able to generate a valid token (that does not expire) because I knew the secret with which PostgREST is started (which is `secret` and is defined in `.env`). Head over to [jwt.io](http://jwt.io) site and paste in the token
 
 ```
 eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJyb2xlIjoid2VidXNlciJ9.vAN3uJSleb2Yj8RVPRsb1UBkokqmKlfl6lJ2bg3JfFg
@@ -280,18 +280,18 @@ You will see it's payload decoded
 }
 ```
 
-We use the information in the jwt payload to see who is making the request.
-It's important to understand that anyone can look at the JWT payload, it's just a base64 encoded string (so don't put sensitive data inside it) but they can not alter it's payload without knowing the secret.
-The jwt's can be easily generated, even inside the database, check out the login function `sql/api/login.sql`, look at how simple and clear is that code.
+We use the information in the JWT payload to see who is making the request.
+It's important to understand that anyone can look at the JWT payload, it's just a base64 encoded string (so don't put sensitive data inside it) but they can not alter its payload without knowing the secret.
+The JWT's can be easily generated, even inside the database, check out the login function `sql/api/login.sql`, look at how simple and clear is that code.
 
 ### Row Level Security
 
-We left things in the state of every logged in user having access to all the data rows in the main tables (through views).
+We left things in the state of every logged-in user having access to all the data rows in the main tables (through views).
 
-So let's fix that. For this we'll use a feature introduced in PostgreSQL 9.5 called "Row Level Security", RLS for short.
+So let's fix that. For this, we'll use a feature introduced in PostgreSQL 9.5 called "Row Level Security", RLS for short.
 
 Before we start defining policies for each of the tables, because the users are accessing the data in the tables through views in the `api` schema, we will need to explicitly specify the owner of the view.
-This is needed because when someone accesses a table with policies through a view, the `current_user` switches from the (database) logged in role to the role of the view owner.
+This is needed because when someone accesses a table with policies through a view, the `current_user` switches from the (database) logged-in role to the role of the view owner.
 
 Edit the api views and add the respective lines
 
@@ -377,9 +377,9 @@ user_id      int not null references data.users(id) default util.app_user_id(),
 ```
 
 ### Authentication
-Ok, so now everything is setup, everyone can get to his data and change it, but how do they get their foot in the door, how do they signup, how do they login.
+Ok, so now everything is set up, everyone can get to his data and change it, but how do they get their foot in the door, how do they signup, how do they log in.
 This is where the stored procedures come into play, and by that I mean any stored procedure defined in the `api` schema.
-Whenever you have to implement something that can not be expressed using a single query, i.e. it's a sequential process, you would use a stored procedure like this. There is always a temptation to design your whole api as a set of stored procedures, it seems you have greater/more targeted control but you will be putting yourself in the corner and you will have to write a new function for each new feature. Try sticking to views whenever possible and make them as general as possible then let the clients select from them with additional filters.
+Whenever you have to implement something that can not be expressed using a single query, i.e. it's a sequential process, you would use a stored procedure like this. There is always a temptation to design your whole API as a set of stored procedures, it seems you have greater/more targeted control but you will be putting yourself in the corner and you will have to write a new function for each new feature. Try sticking to views whenever possible and make them as general as possible then let the clients select from them with additional filters.
 If you can, write those functions in PL/pgSQL (but you can also use other languages), it does not have a shiny syntax and it can be weird in places but because of it's close relation to the database and SQL, it can express some problems very neatly and concise, even if you've never looked at this language before, you'll get it's meaning instantly. Here, I'll show you
 
 Check out `sql/api/login.sql`
@@ -442,7 +442,7 @@ Request-Time: 0.020
 
 ## Input Validation
 
-Back in the old days, the DB was the gate keeper, it made sure who had access to what and most importantly it did not let any bad data get it (assuming the DBA knew what he was doing). It did not matter how you accessed the database and from what language, you could not write `asdf` in a field that was supposed to hold a phone number. Well, we are going to bring that back again, we are going to make databases great again :) and we are going to do that by using constraints.
+Back in the old days, the DB was the gatekeeper, it made sure who had access to what and most importantly it did not let any bad data get it (assuming the DBA knew what he was doing). It did not matter how you accessed the database and from what language, you could not write `asdf` in a field that was supposed to hold a phone number. Well, we are going to bring that back again, we are going to make databases great again :) and we are going to do that by using constraints.
 No more validators all over the place that check the user input (and that you always forget to implement in your new shiny client that accesses the database).
 By placing a constraint on a field, no one can bypass it, even if he really wants to.
 
@@ -566,9 +566,7 @@ http://localhost:8080/rest/clients \
 --data-urlencode select="id,name,projects{id,name,comments{body},tasks{id,name,comments{body}}}" | \
 python -mjson.tool
 ```
-What you see above is a query that will return all the clients and their projects and for each of the projects we ask also for tasks and comments. All that in a single request. At the same time, the access to those entities is checked and only the right rows are returned.
-
-
+What you see above is a query that will return all the clients and their projects and for each project, we ask also for tasks and comments. All that in a single request. At the same time, the access to those entities is checked and only the right rows are returned.
 
 Let's see how much code we had to write for that.
 
@@ -589,13 +587,7 @@ SUM:                            16             34             30            222
 ```
 
 
-In just about 200 LOC, out of which about half are table definitions, we implemented a REST and GraphQL API (it's there, we'll look at it a bit later). We have an authorization mechanism and we can make sure each user sees only what he is supposed to see (his data). We've decoupled our `api` from our underlying `data` model by using a separate schema that has only views and stored procedures in it. We do our user input validation using constraints and for any process that is more complex and takes few steps to complete (login/signup) we can use stored procedures in all the languages supported by PostgreSQL. To do all this we did not have to write a single line of imperative logic, we only defined our data and the rules controlling the access.
+In just about 200 LOC, out of which about half are table definitions, we implemented a REST API. We have an authorization mechanism and we can make sure each user sees only what he is supposed to see (his data). We've decoupled our `api` from our underlying `data` model by using a separate schema that has only views and stored procedures in it. We do our user input validation using constraints and for any process that is more complex and takes few steps to complete (login/signup) we can use stored procedures in all the languages supported by PostgreSQL. To do all this we did not have to write a single line of imperative logic, we only defined our data and the rules controlling the access.
 
-<!-- And this is it, this is the core concept.
-A request comes in (at this point we are connected to the db as `authenticator` that has no privileges at all, only the right to switch to other specific roles), we inspect the requests and if it is authenticated (we look at the jwt) the system switches to the role specified in the jwt (if it has the right to do so) and then we execute the request with the privileges of that particular role. After this, the database grants and RLS policies kick in and make sure the query does not try to access anything that the current user is not allowed to.
-
-No more guards in each and every controller checking if the current user has the right to access the data he is asking for. Even if you would not use Sub0, this is a powerful way to do your ACL, once you have your database setup like this, all your controllers really have to do is say something like "Hey database, this user with id 1 wants all the projects, please give me them" and the database decides if the user has the right at all to access the projects, and if he does it will make sure to return only the right rows. -->
-
-
-And that is all, we have the core or our API ready, the part that deals strictly with the data inside our database.
-It's time to take a break from all that coding and click around a bit and check out that GraphQL I've been promising :)
+And that is all, we have the core of our API ready, the part that deals strictly with the data inside our database.
+It's time to take a break from all that coding and click around a bit and check out that API
