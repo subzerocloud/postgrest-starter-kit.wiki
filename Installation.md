@@ -1,5 +1,7 @@
+### Docker
 Install [Docker](https://www.docker.com/community-edition) for you platform.
 
+### Git Repo
 Clone the repo and launch the app:
 
 ```bash
@@ -9,12 +11,14 @@ docker-compose up -d            # Launch Docker containers
 ```
 
 The API server will become available at [http://localhost:8080/rest](http://localhost:8080/rest).
+
 Try a simple request
 
 ```bash
 curl http://localhost:8080/rest/items?id=eq.1
 ```
 
+### Developer Tools
 Now install the developer tools that help you in your development process
 Find the [latest release](https://github.com/subzerocloud/devtools/releases/) version.<br />
 Download the binary and place it in your `$PATH`<br />
@@ -32,7 +36,6 @@ In the root folder of your project run the command
 sz
 ```
 
-You should see a screen like this
+You should see a screen like this (From now on, we'll always have this running when iterating on our project)
 ![DevTools](https://github.com/subzerocloud/devtools/blob/master/screenshot.png?raw=true "DevTools")
 
-From now one, we'll always have this running when iterating on our project
