@@ -1,10 +1,14 @@
 **WORK IN PROGRESS**
 
+### But Why?
 So what is this? Isn't PostgREST supposed to be just a binary that you connect to your database and you instantly get a REST API? Why the starter kit?
 Yes, that is all true, and for simple use cases, particularly in cases where you want to expose some data for reading, but if you want to replace your backend stack completely, then things are a little more complicated. 
 
 Just after the immediate excitement for all the great things PostgREST brings, you are faced with a list of questions that you are not sure how to solve (and you did know the answer for them in your old MVC stack). 
-For this reason, many people just assume that PostgREST is only useful for prototyping, I assure you it's not just for that, it's a solid candidate for production. Here is the list of things this starter kit will solve for you if you decide to use PostgREST
+For this reason, many people just assume that PostgREST is only useful for prototyping, I assure you it's not just for that, it's a solid candidate for production. 
+
+### Features
+Here is the list of things this starter kit will solve for you if you decide to use PostgREST
 
 - Easy to set up dev environment using Docker
 - Standardized directory structure
