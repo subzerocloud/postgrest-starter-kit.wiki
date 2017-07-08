@@ -6,3 +6,8 @@
 - [PostgreSQL Concepts](PostgreSQL-Concepts)
 - [Athentication / Authorization Flow](Athentication-Authorization-Flow)
 - [Iterative Development Workflow](Iterative-Development-Workflow)
+- Tutorial
+	- [Overview](Tutorial-Overview)
+	- [API Core](API-Core)
+	- [Using the API](Using-the-API)
+	- [Beyond Data](Beyond-Data)
