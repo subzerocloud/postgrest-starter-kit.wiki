@@ -1,3 +1,5 @@
+### Architecture Choices
+
 From the architecture point of view, this setup tries to leverage the powerful features already present in the stack instead of implementing everything in one particular place (and in one language). You might ask yourself "who does that, why the headache of multiple languages in one stack" but it'll say ... "you do, you've been doing that for a while and liking it" :)
 
 Think of how you usually implement a web page, you start with some HTML and define an overall structure, then add some CSS to style it, then you bring in Javascript to add interactivity. How would the amount of work you need to do change if you, for example, tried to style everything in HTML or what if you tried to do everything in Javascript, create dom nodes and style them, it wouldn't be very nice, would it? :) (I do know that React ecosystem is trying to do that, and there is a logic there, but they still had to invent JSX)
@@ -8,6 +10,7 @@ Why not leverage the capabilities of Nginx as an integration point and use it fo
 
 Why not use PostgreSQL for more than a dumb data store, need to ask a complicated question of your data, create a view or a stored procedure. Need to send an email on signup, have a trigger add a message to a (RabbitMQ) queue to process it asynchronously. Need to define complicated rules for who can access what data, isn't this a core database feature? Why not use the database role system to describe those rules with simple semantics that are consistently enforced no matter the access path. It might sound complicated, but the reduction in boilerplate code is dramatic. The reduction of potential bugs is also very substantial, not only there is much less code for bugs to hide in, the remaining code is mostly declarative in nature. You'll be defining your API and not writing them, subtle but important difference.
 
+### Project Structure
 Let's now look at the directory layout of a project
 
 ```bash
