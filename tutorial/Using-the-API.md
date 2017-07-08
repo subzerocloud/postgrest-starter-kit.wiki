@@ -1,10 +1,5 @@
 
 ## REST
-
-At the heart of Sub0 sits [PostgREST](http://postgrest.com) and as such, the REST interface is actually the same as the one exposed by PostgREST.
-What Sub0 does is put a proxy in front of PostgREST in order to be able to have control of the url prefix of the api, cache responses and provide a mechanism to restrict which columns are available for filtering plus a lot of other usefull features that are not the target of PostgREST. Other then that, anything describe in the PostgREST documentation, you can trust it's available in Sub0. Rather then maintaining duplicate documentation here, you can consult the [exelent docs](http://postgrest.com/en/v0.4/api.html) that PostgREST provides.
-The only thing to remember is that whenever you see a url like `/people`, it's equivalent in a default Sub0 installation is `/rest/people` (but you can change that if you like)
-
 Let's just check a few examples:
 
 **Get the projects of a specific client and all the active tasks for them**
@@ -52,5 +47,5 @@ python -mjson.tool
 
     `Key is still referenced from table "task_comments"`
 
-    This is another example of a safetey net the database gives you when you leverage it's features, it will not let you corrupt your data by accident. We will have to be specific using `ON DELETE` what happens to related comments when a task is deleted. It might seem annoying at first but this strictness will save you a lot of headake in the long run.
+    This is another example of a safety net the database gives you when you leverage its features, it will not let you corrupt your data by accident. We will have to be specific using `ON DELETE` what happens to related comments when a task is deleted. It might seem annoying at first but this strictness will save you a lot of headake in the long run.
 
