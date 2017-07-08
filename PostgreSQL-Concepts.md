@@ -1,4 +1,4 @@
-If you haven't figured out by now, we've tricked you into being a DBA :). 90% of the work you'll do will be in the database, defining things there, as such, you need a solid understanding of concepts and how they a leveraged to create the API.
+If you haven't figured out by now, we've tricked you into being a DBA :). 90% of the work you'll do will be in the database, defining things there, as such, you need a solid understanding of concepts and how they are leveraged to create the API.
 
 Your reference, in this case, will almost always start with [PostgreSQL Manual](https://www.postgresql.org/docs/current/static/index.html).
 It isn't a bad idea to read the entire manual from top to bottom, like a good novel. Don't worry about understanding everything, just get an overview of what's possible.
