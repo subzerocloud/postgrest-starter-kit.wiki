@@ -1,10 +1,13 @@
 ### Architecture Choices
 
-From the architecture point of view, this setup tries to leverage the powerful features already present in the stack instead of implementing everything in one particular place (and in one language). You might ask yourself "who does that, why the headache of multiple languages in one stack" but it'll say ... "you do, you've been doing that for a while and liking it" :)
+From the architecture point of view, this setup tries to leverage the powerful features already present in the stack instead of implementing everything in one particular place (and in one language).
 
-Think of how you usually implement a web page, you start with some HTML and define an overall structure, then add some CSS to style it, then you bring in Javascript to add interactivity. How would the amount of work you need to do change if you, for example, tried to style everything in HTML or what if you tried to do everything in Javascript, create dom nodes and style them, it wouldn't be very nice, would it? :) (I do know that React ecosystem is trying to do that, and there is a logic there, but they still had to invent JSX)
+You might ask: 
+> who does that, why the headache of multiple languages in one stack?
 
-This, unfortunately, is how things are on the backend. People chose one language/framework and then implement everything there.
+Well ..., you do.
+
+[[/images/butbut.png| width = 600px ]]
 
 Why not leverage the capabilities of Nginx as an integration point and use it for routing requests based on custom runtime logic or have it handle caching or rate limiting?
 
