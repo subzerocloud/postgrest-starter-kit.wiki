@@ -34,8 +34,8 @@ Let's now look at the directory layout of a project
     ├── src                   # Schema definition
     │   ├── data              # Definition of source tables that hold the data
     │   ├── api               # API entities available as REST endpoints    
-    │   ├── libs              # A set of useful functions
-    │   ├── roles             # Application level roles and their privileges
+    │   ├── libs              # A collection modules of used throughout the code
+    │   ├── authorization     # Application level roles and their privileges
     │   ├── sample_data       # A few sample rows
     │   └── init.sql          # Schema definition entry point
     └── tests                 # pgTap tests
