@@ -221,13 +221,8 @@ Add the following statements at the end of `db/src/authorization/privileges.sql`
 
 ```sql
 -- ...
-grant 
-	select, insert, update, delete 
-on 
-	api.clients, 
-	api.projects,
-	api.tasks,
-	api.comments
+grant select, insert, update, delete 
+on api.clients, api.projects, api.tasks, api.comments
 to webuser;
 ```
 
