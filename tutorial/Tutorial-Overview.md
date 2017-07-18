@@ -14,6 +14,13 @@ When presented with systems like PostgREST, in some cases the conversation goes 
 Follow the instructions detailed in the [wiki](https://github.com/subzerocloud/postgrest-starter-kit/wiki/Installation) (skip the `docker-compose up` part)
 Familiarize yourself a bit with the [project structure](https://github.com/subzerocloud/postgrest-starter-kit/wiki/Architecture-and-Project-Structure)
 
+Clone the project
+
+```sh
+git clone --single-branch https://github.com/subzerocloud/postgrest-starter-kit khumbuicefall
+cd khumbuicefall
+```
+
 Edit the file `.env` file and give the project a distinct name
 
 ```sh
@@ -24,44 +31,44 @@ Bring up the system to check everything works
 
 ```sh
 docker-compose up -d # wait for 5-10s before running the next command
-curl http://localhost:8080/rest/items
+curl http://localhost:8080/rest/todos?select=id
 ```
 
 The result should look something like this
 ```json
-{"hint":null,"details":null,"code":"42501","message":"permission denied for relation items"}
+[{"id":1},{"id":3},{"id":6}]
 ```
 
 Now that we have the API and `sz` up and running, let's see what we can do.
 Run this request again and see it reflected in the dev console
 
 ```sh
-curl http://localhost:8080/rest/items
+curl http://localhost:8080/rest/todos?select=id
 ```
 
 Now let's make an authorized request
 
 ```sh
 export JWT_TOKEN=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJyb2xlIjoid2VidXNlciJ9.vAN3uJSleb2Yj8RVPRsb1UBkokqmKlfl6lJ2bg3JfFg
-curl -H "Authorization: Bearer $JWT_TOKEN" http://localhost:8080/rest/items
+curl -H "Authorization: Bearer $JWT_TOKEN" http://localhost:8080/rest/todos?select=id,todo
 ```
 ```json
-[{"id":1,"name":"item_2_2"},{"id":2,"name":"item_7_7_7_7_7"},{"id":3,"name":"item_6_6_6_"},{"id":4,"name":"item_7_7_7_7_7"},{"id":5,"name":"item_5_5"},{"id":6,"name":"item_10_10_10_1"},{"id":7,"name":"item_7_7_7_7_7"},{"id":8,"name":"item_8_8"},{"id":9,"name":"item_3_3_3_"},{"id":10,"name":"item_3_3_3_"}]
+[{"id":1,"todo":"item_1"},{"id":3,"todo":"item_3"},{"id":6,"todo":"item_6"}]
 ```
 
-Notice the first item in the list `{"id":1,"name":"item_2_2"}`.
-Open the file `sql/data/sample_data/data.sql` and change `item_2_2` to `updated` and save the file.
+Notice the first item in the list `{"id":1,"todo":"item_1"}`.
+Open the file `db/src/sample_data/data.sql` and change `item_1` to `updated` and save the file.
 
-Look at the console window again, you should see in the bottom window the text `Reset process complete`.
+Look at the console window again, you should see in the bottom window the text `Ready --------------`.
 
 Run the last request again
 
 ```sh
-curl -H "Authorization: Bearer $JWT_TOKEN" http://localhost:8080/rest/items
+curl -H "Authorization: Bearer $JWT_TOKEN" http://localhost:8080/rest/todos?select=id,todo
 ```
 
 ```json
-[{"id":1,"name":"updated"},{"id":2,"name":"item_7_7_7_7_7"},{"id":3,"name":"item_6_6_6_"},{"id":4,"name":"item_7_7_7_7_7"},{"id":5,"name":"item_5_5"},{"id":6,"name":"item_10_10_10_1"},{"id":7,"name":"item_7_7_7_7_7"},{"id":8,"name":"item_8_8"},{"id":9,"name":"item_3_3_3_"},{"id":10,"name":"item_3_3_3_"}]
+[{"id":1,"todo":"updated"},{"id":3,"todo":"item_3"},{"id":6,"todo":"item_6"}]
 ```
 
-This process works for any `*.sql` `*.lua` `*.conf` file, you just make the change, save the file and you can run your next request, assuming your changes were valid.
+This process works for any `*.sql` `*.lua` `*.conf` file, you just make the change, save the file and you can run your next request, assuming your changes were valid (when working with sql, look at the PostgreSQL window).
