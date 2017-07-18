@@ -348,61 +348,22 @@ user_id      int not null references "user"(id) default request.user_id(),
 Ok, so now everything is set up, everyone can get to his data and change it, but how do they get their foot in the door, how do they signup, how do they log in.
 This is where the stored procedures come into play, and by that I mean any stored procedure defined in the `api` schema.
 Whenever you have to implement something that can not be expressed using a single query, i.e. it's a sequential process, you would use a stored procedure like this. There is always a temptation to design your whole API as a set of stored procedures, it seems you have greater/more targeted control but you will be putting yourself in the corner and you will have to write a new function for each new feature. Try sticking to views whenever possible and make them as general as possible then let the clients select from them with additional filters.
-If you can, write those functions in PL/pgSQL (but you can also use other languages), it does not have a shiny syntax and it can be weird in places but because of it's close relation to the database and SQL, it can express some problems very neatly and concise, even if you've never looked at this language before, you'll get it's meaning instantly. Here, I'll show you
+If you can, write those functions in PL/pgSQL (but you can also use other languages), it does not have a shiny syntax and it can be weird in places but because of it's close relation to the database and SQL, it can express some problems very neatly and concise, even if you've never looked at this language before, you'll get its meaning easely.
 
-Check out `sql/api/login.sql`
-
-```sql
-...
-create or replace function api.login(email text, password text) returns api.me as $$
-declare
-  usr data.users;
-begin
-    select * into usr
-    from data.users as u
-    where u.email = $1 and u.password = crypt($2, u.password);
-
-    if not found then
-      raise exception 'invalid email/password';
-    else
-      return (usr.id, usr.firstname, usr.lastname, usr.email, usr.created_on, usr.updated_on,
-        pgjwt.sign(
-          json_build_object(
-            'role', usr.user_type,
-            'user_id', usr.id,
-            'exp', extract(epoch from now())::integer + 3600 -- token expires in 1 hour
-          ),
-          util.env_var('postgrest.jwt_secret')
-        ));
-    end if;
-end
-$$ stable security definer language plpgsql;
-...
-```
-
-Let's try and call it
+For the authentication process we use the functions from the [auth](db/src/libs/auth) lib, but you can write your own if you want to. Check out the [definition](db/src/libs/auth/api/login.sql) of the login function. Our api schema is already [includding](db/src/api/schema.sql#L14) it so let's try and call it.
 
 ```sh
-curl -i \
--d '{"email":"user.1@email.com","password":"pass"}' \
-http://localhost:8080/rest/rpc/login?select=firstname,lastname,email
+curl \
+-H "Content-Type: application/json" \
+-H "Accept: application/vnd.pgrst.object+json" \
+-d '{"email":"alice@email.com","password":"pass"}' \
+http://localhost:8080/rest/rpc/login
 ```
 ```json
-HTTP/1.1 200 OK
-Server: openresty
-Date: Wed, 15 Feb 2017 08:43:32 GMT
-Content-Type: application/json
-Transfer-Encoding: chunked
-Connection: keep-alive
-Set-Cookie: SESSIONID=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIiA6ICJ3ZWJ1c2VyIiwgInVzZXJfaWQiIDogMSwgImV4cCIgOiAxNDg3MTUxODEzfQ.7lUPxyfee02Ur5GCgwt-XXnrVlYEgXbhyYFJkqaqrlg; Expires=Wed, 15 Feb 2017 09:43:33 GMT; Max-Age=3601; Path=/; HttpOnly
-X-Frame-Options: SAMEORIGIN
-X-Content-Type-Options: nosniff
-X-XSS-Protection: 1; mode=block
-Cache-Engine: "nginx"
-Method: POST
-Request-Time: 0.020
-
-{"lastname":"eyeaeesvnr","email":"user.1@email.com","firstname":"ueecansuae"}
+{
+  "me":{"id":1,"name":"alice","email":"alice@email.com","role":"webuser"},
+  "token":"xxxxxxxxxxxxx"
+}
 ```
 
 
