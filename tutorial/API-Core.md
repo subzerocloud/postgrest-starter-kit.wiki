@@ -131,7 +131,7 @@ Add these statements at the end of `db/src/sample_data/data.sql`
 ```sql
 -- ...
 set search_path = data, public;
-\echo # filling table client (2)
+\echo # filling table client (3)
 COPY client (id,name,address,user_id,created_on,updated_on) FROM STDIN (FREEZE ON);
 1	Apple	address_1_	1	2017-07-18 11:31:12	\N
 2	Microsoft	address_1_	1	2017-07-18 11:31:12	\N
@@ -168,7 +168,7 @@ COPY task_comment (id,body,task_id,user_id,created_on,updated_on) FROM STDIN (FR
 \.
 
 -- 
-ALTER SEQUENCE client_id_seq RESTART WITH 2;
+ALTER SEQUENCE client_id_seq RESTART WITH 4;
 ALTER SEQUENCE project_id_seq RESTART WITH 5;
 ALTER SEQUENCE task_id_seq RESTART WITH 6;
 ALTER SEQUENCE project_comment_id_seq RESTART WITH 3;
@@ -375,46 +375,39 @@ Back in the old days, the DB was the gatekeeper, it made sure who had access to 
 No more validators all over the place that check the user input (and that you always forget to implement in your new shiny client that accesses the database).
 By placing a constraint on a field, no one can bypass it, even if he really wants to.
 
-You can read more about constraints [here](http://nathanmlong.com/2016/01/protect-your-data-with-postgresql-constraints/) but for our case, I'll just paste the new table definitions and notice how nice the syntax is. You can use in constraint definitions any valid sql expression that returns a `bool`, even custom functions defined by you.
+You can read more about constraints [here](http://nathanmlong.com/2016/01/protect-your-data-with-postgresql-constraints/) but for our case, I'll just paste the additional lines you need to add to the table definitions and notice how nice the syntax is. You can use in constraint definitions any valid SQL expression that returns a `bool`, even custom functions defined by you.
 
 Here are a few examples of constraints one might choose to set up
 
 ```sql
-create table users (
-  ...
-  check (length(firstname)>2),
-  check (length(lastname)>2),
-  check (updated_on is null or updated_on > created_on),
-  check (email ~* '^[A-Za-z0-9._%-]+@[A-Za-z0-9.-]+[.][A-Za-z]+$')
-);
 
-create table clients (
+create table client (
   ...
-  check( length(name)>2 and length(name)<100 ),
+  check (length(name)>2 and length(name)<100),
   check (updated_on is null or updated_on > created_on)
 );
 
-create table projects (
+create table project (
   ...
-  check(length(name)>2),
+  check (length(name)>2),
   check (updated_on is null or updated_on > created_on)
 );
 
-create table tasks (
+create table task (
   ...
-  check(length(name)>2),
+  check (length(name)>2),
   check (updated_on is null or updated_on > created_on)
 );
 
-create table task_comments (
+create table task_comment (
   ...
-  check(length(body)>2),
+  check (length(body)>2),
   check (updated_on is null or updated_on > created_on)
 );
 
-create table project_comments (
+create table project_comment (
   ...
-  check(length(body)>2),
+  check (length(body)>2),
   check (updated_on is null or updated_on > created_on)
 );
 
@@ -425,39 +418,26 @@ Let's check if the rules are applied
 ```sh
 curl \
 -H "Authorization: Bearer $JWT_TOKEN" \
+-H "Content-Type: application/json" \
 -H 'Prefer: return=representation' \
 -d '{"name":"A"}'  \
 http://localhost:8080/rest/clients
 ```
 ```json
-{"hint":null,"details":null,"code":"42501","message":"permission denied for sequence clients_id_seq"}
+{"hint":null,"details":null,"code":"42501","message":"permission denied for sequence client_id_seq"}
 ```
 
 Woops :) again, a good thing :) the database is very specific and strict about access rights.
 
-Let's fix that
+Let's fix that in `db/authorization/privileges.sql`, add the lines.
 
 ```sql
--- sql/data/clients.sql
-...
+-- ...
 grant usage on sequence data.clients_id_seq to webuser;
-
--- sql/data/projects.sql
-...
 grant usage on sequence data.projects_id_seq to webuser;
-
--- sql/data/tasks.sql
-...
 grant usage on sequence data.tasks_id_seq to webuser;
-
--- sql/data/task_comments.sql
-...
 grant usage on sequence data.task_comments_id_seq to webuser;
-
--- sql/data/project_comments.sql
-...
 grant usage on sequence data.project_comments_id_seq to webuser;
-
 ```
 
 Now the request again
@@ -465,34 +445,38 @@ Now the request again
 ```sh
 curl \
 -H "Authorization: Bearer $JWT_TOKEN" \
+-H "Content-Type: application/json" \
+-H "Accept: application/vnd.pgrst.object+json" \
 -H 'Prefer: return=representation' \
 -d '{"name":"A"}'  \
 http://localhost:8080/rest/clients
 ```
 ```json
-{"hint":null,"details":null,"code":"23514","message":"new row for relation \"clients\" violates check constraint \"clients_name_check\""}
+{"hint":null,"details":null,"code":"23514","message":"new row for relation \"client\" violates check constraint \"client_name_check\""}
 ```
 
 ```sh
 curl \
 -H "Authorization: Bearer $JWT_TOKEN" \
+-H "Content-Type: application/json" \
+-H "Accept: application/vnd.pgrst.object+json" \
 -H 'Prefer: return=representation' \
--d '{"name":"AAA"}'  \
-http://localhost:8080/rest/clients
+-d '{"name":"Uber"}'  \
+http://localhost:8080/rest/clients?select=id,created_on
 ```
 ```json
-{"id":8,"name":"AAA","address":null,"created_on":"2017-02-15T08:32:55.165262+00:00","updated_on":null}
+{"id":4,"created_on":"2017-07-18T12:13:47.202074+00:00"}
 ```
 
 ## Progress
 
 Let's stop for a second and see how much we've accomplished so far.
-
+!!! make sure the view definition of comments works as expected
 ```sh
 curl -s -G \
 -H "Authorization: Bearer $JWT_TOKEN" \
 http://localhost:8080/rest/clients \
---data-urlencode select="id,name,projects{id,name,comments{body},tasks{id,name,comments{body}}}" | \
+--data-urlencode select="id,name,projects(id,name,comments(body),tasks(id,name,comments(body)))" | \
 python -mjson.tool
 ```
 What you see above is a query that will return all the clients and their projects and for each project, we ask also for tasks and comments. All that in a single request. At the same time, the access to those entities is checked and only the right rows are returned.
@@ -500,23 +484,23 @@ What you see above is a query that will return all the clients and their project
 Let's see how much code we had to write for that.
 
 ```
-$ cloc --exclude-dir=sample_data --include-lang=SQL sql/api/ sql/data/
-      16 text files.
-      16 unique files.                              
-       1 file ignored.
+$ cloc --include-lang=SQL db/src/api/views_and_procedures.sql db/src/data/tables.sql db/src/authorization/privileges.sql 
+       3 text files.
+       3 unique files.                              
+       0 files ignored.
 
-http://cloc.sourceforge.net v 1.64  T=0.08 s (190.1 files/s, 3397.5 lines/s)
+http://cloc.sourceforge.net v 1.64  T=0.02 s (192.0 files/s, 12097.5 lines/s)
 -------------------------------------------------------------------------------
 Language                     files          blank        comment           code
 -------------------------------------------------------------------------------
-SQL                             16             34             30            222
+SQL                              3             32             22            135
 -------------------------------------------------------------------------------
-SUM:                            16             34             30            222
+SUM:                             3             32             22            135
 -------------------------------------------------------------------------------
 ```
 
 
-In just about 200 LOC, out of which about half are table definitions, we implemented a REST API. We have an authorization mechanism and we can make sure each user sees only what he is supposed to see (his data). We've decoupled our `api` from our underlying `data` model by using a separate schema that has only views and stored procedures in it. We do our user input validation using constraints and for any process that is more complex and takes few steps to complete (login/signup) we can use stored procedures in all the languages supported by PostgreSQL. To do all this we did not have to write a single line of imperative logic, we only defined our data and the rules controlling the access.
+In just about 150 LOC, out of which about half are table definitions, we implemented a REST API. We have an authorization mechanism and we can make sure each user sees only what he is supposed to see (his data). We've decoupled our `api` from our underlying `data` model by using a separate schema that has only views and stored procedures in it. We do our user input validation using constraints and for any process that is more complex and takes few steps to complete (login/signup) we can use stored procedures in all the languages supported by PostgreSQL. To do all this we did not have to write a single line of imperative logic, we only defined our data and the rules controlling the access.
 
 And that is all, we have the core of our API ready, the part that deals strictly with the data inside our database.
 It's time to take a break from all that coding and click around a bit and check out that API
