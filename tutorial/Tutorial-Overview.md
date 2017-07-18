@@ -11,15 +11,13 @@ Unlike most tutorials that just explain a few basic concept with a toy example, 
 When presented with systems like PostgREST, in some cases the conversation goes like "Yes, I guess it's an excellent tool for prototyping but my API is not a 1:1 map of my data models and it has a lot of business logic so I can not use it in production". In this tutorial, we'll show how a PostgREST based API is not coupled to your tables and how you can implement your custom business logic and even integrate/interface with 3rd party systems (and not just by calling webhooks).
 
 ## Installation
-Follow the instructions detailed in the [wiki](https://github.com/subzerocloud/postgrest-starter-kit/wiki/Installation) (skip the `docker-compose up` part)
-Familiarize yourself a bit with the [project structure](https://github.com/subzerocloud/postgrest-starter-kit/wiki/Architecture-and-Project-Structure)
-
 Clone the project
 
 ```sh
 git clone --single-branch https://github.com/subzerocloud/postgrest-starter-kit khumbuicefall
 cd khumbuicefall
 ```
+Familiarize yourself a bit with the [project structure](https://github.com/subzerocloud/postgrest-starter-kit/wiki/Architecture-and-Project-Structure)
 
 Edit the file `.env` file and give the project a distinct name
 
