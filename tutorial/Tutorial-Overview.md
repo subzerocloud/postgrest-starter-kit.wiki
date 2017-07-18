@@ -36,8 +36,10 @@ The result should look something like this
 ```json
 [{"id":1},{"id":3},{"id":6}]
 ```
+Install and bring up the [developer tools](https://github.com/subzerocloud/postgrest-starter-kit/wiki/Installation#developer-tools)
 
 Now that we have the API and `sz` up and running, let's see what we can do.
+
 Run this request again and see it reflected in the dev console
 
 ```sh
