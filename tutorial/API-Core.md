@@ -242,7 +242,7 @@ So we have our API, nice and decoupled, but as things stand now, anyone (that ca
 
 You are probably wondering "What's up with that, where does that role come from and why this hard coded `$JWT` token just works on my system? It does not seem very secure to me.".
 
-Well, there is nothing magic about it, the `webuser` role is created in [roles.sql](db/src/authorization/roles.sql#L37) based on the definition or the [user_role](db/src/data/schema.sql#L7) type. It can be a simple `create role ...` statement but we are using the functionality of the [auth lib](https://github.com/subzerocloud/postgrest-starter-kit/tree/master/db/src/libs/auth) so we use it's functionality to create the database roles used by our application. For this tutorial, the default suits us just fine, we only need to differentiate between logged-in users (webuser) and the rest (anonymous). Although you can use specific roles to mean specific users (alice, bob) you'll probably use database roles to mean groups of users (admin, employee, customer). Notice how in the `users` table we have a column `user_type` and its value is `webuser`, this is the value that will also be reflected in the JWT payload under the key `role`.
+Well, there is nothing magic about it, the `webuser` role is created in [roles.sql](https://github.com/subzerocloud/postgrest-starter-kit/blob/master/db/src/authorization/roles.sql#L37) based on the definition or the [user_role](https://github.com/subzerocloud/postgrest-starter-kit/blob/master/db/src/data/schema.sql#L7) type. It can be a simple `create role ...` statement but we are using the functionality of the [auth lib](https://github.com/subzerocloud/postgrest-starter-kit/tree/master/db/src/libs/auth) so we use it's functionality to create the database roles used by our application. For this tutorial, the default suits us just fine, we only need to differentiate between logged-in users (webuser) and the rest (anonymous). Although you can use specific roles to mean specific users (alice, bob) you'll probably use database roles to mean groups of users (admin, employee, customer). Notice how in the `users` table we have a column `user_type` and its value is `webuser`, this is the value that will also be reflected in the JWT payload under the key `role`.
 
 Now about the mystery `JWT` token. I was only able to generate a valid token (that does not expire) because I knew the secret with which PostgREST is started (which is `secret` and is defined in `.env`). Head over to [jwt.io](http://jwt.io) site and paste in the token
 
@@ -281,7 +281,7 @@ alter view tasks owner to api;
 alter view comments owner to api;
 ```
 
-Just as with the `webuser`, `api` is a simple role defined [here](db/src/api/schema.sql#L9)
+Just as with the `webuser`, `api` is a simple role defined [here](https://github.com/subzerocloud/postgrest-starter-kit/blob/master/db/src/api/schema.sql#L9)
 
 Now we get to the interesting part, defining the policies for each table and we'll use the information contained in the JWT token to restrict the rows a user can access.
 
@@ -350,7 +350,7 @@ This is where the stored procedures come into play, and by that I mean any store
 Whenever you have to implement something that can not be expressed using a single query, i.e. it's a sequential process, you would use a stored procedure like this. There is always a temptation to design your whole API as a set of stored procedures, it seems you have greater/more targeted control but you will be putting yourself in the corner and you will have to write a new function for each new feature. Try sticking to views whenever possible and make them as general as possible then let the clients select from them with additional filters.
 If you can, write those functions in PL/pgSQL (but you can also use other languages), it does not have a shiny syntax and it can be weird in places but because of it's close relation to the database and SQL, it can express some problems very neatly and concise, even if you've never looked at this language before, you'll get its meaning easely.
 
-For the authentication process we use the functions from the [auth](db/src/libs/auth) lib, but you can write your own if you want to. Check out the [definition](db/src/libs/auth/api/login.sql) of the login function. Our api schema is already [includding](db/src/api/schema.sql#L14) it so let's try and call it.
+For the authentication process we use the functions from the [auth](https://github.com/subzerocloud/postgrest-starter-kit/blob/master/db/src/libs/auth) lib, but you can write your own if you want to. Check out the [definition](https://github.com/subzerocloud/postgrest-starter-kit/blob/master/db/src/libs/auth/api/login.sql) of the login function. Our api schema is already [includding](https://github.com/subzerocloud/postgrest-starter-kit/blob/master/db/src/api/schema.sql#L14) it so let's try and call it.
 
 ```sh
 curl \
