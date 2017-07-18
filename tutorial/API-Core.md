@@ -242,7 +242,7 @@ So we have our API, nice and decoupled, but as things stand now, anyone (that ca
 
 You are probably wondering "What's up with that, where does that role come from and why this hard coded `$JWT` token just works on my system? It does not seem very secure to me.".
 
-Well, there is nothing magic about it, the `webuser` role is defined in `sql/global/roles.sql` and for this tutorial it suits us just fine, we only need to differentiate between logged-in users (webuser) and the rest (anonymous). Although you can use specific roles to mean specific users (alice, bob) you'll probably use database roles to mean groups of users (admin, employee, customer). Notice how in the `users` table we have a column `user_type` and its value is `webuser`.
+Well, there is nothing magic about it, the `webuser` role is created in [roles.sql](db/src/authorization/roles.sql#L37) based on the definition or the [user_role](db/src/data/schema.sql#L7) type. It can be a simple `create role ...` statement but we are using the functionality of the [auth lib](https://github.com/subzerocloud/postgrest-starter-kit/tree/master/db/src/libs/auth) so we use it's functionality to create the database roles used by our application. For this tutorial, the default suits us just fine, we only need to differentiate between logged-in users (webuser) and the rest (anonymous). Although you can use specific roles to mean specific users (alice, bob) you'll probably use database roles to mean groups of users (admin, employee, customer). Notice how in the `users` table we have a column `user_type` and its value is `webuser`, this is the value that will also be reflected in the JWT payload under the key `role`.
 
 Now about the mystery `JWT` token. I was only able to generate a valid token (that does not expire) because I knew the secret with which PostgREST is started (which is `secret` and is defined in `.env`). Head over to [jwt.io](http://jwt.io) site and paste in the token
 
@@ -260,7 +260,7 @@ You will see it's payload decoded
 
 We use the information in the JWT payload to see who is making the request.
 It's important to understand that anyone can look at the JWT payload, it's just a base64 encoded string (so don't put sensitive data inside it) but they can not alter its payload without knowing the secret.
-The JWT's can be easily generated, even inside the database, check out the login function `sql/api/login.sql`, look at how simple and clear is that code.
+The JWT's can be easily generated, even inside the database, check out the login function `db/src/libs/auth/api/login.sql`, look at how simple and clear is that code.
 
 ### Row Level Security
 
@@ -271,87 +271,77 @@ So let's fix that. For this, we'll use a feature introduced in PostgreSQL 9.5 ca
 Before we start defining policies for each of the tables, because the users are accessing the data in the tables through views in the `api` schema, we will need to explicitly specify the owner of the view.
 This is needed because when someone accesses a table with policies through a view, the `current_user` switches from the (database) logged-in role to the role of the view owner.
 
-Edit the api views and add the respective lines
+Add these lines at the end of `db/src/api/views_and_procedures.sql`
 
 ```sql
--- sql/api/clients.sql
-...
-alter view api.clients owner to api_users;
-```
-```sql
--- sql/api/projects.sql
-...
-alter view api.projects owner to api_users;
-```
-```sql
--- sql/api/tasks.sql
-...
-alter view api.tasks owner to api_users;
-```
-```sql
--- sql/api/comments.sql
-...
-alter view api.comments owner to api_users;
+-- ...
+alter view clients owner to api;
+alter view projects owner to api;
+alter view tasks owner to api;
+alter view comments owner to api;
 ```
 
-Just as with the `webuser`, `api_users` is a simple role defined in `sql/global/roles.sql`
+Just as with the `webuser`, `api` is a simple role defined [here](db/src/api/schema.sql#L9)
 
-Now we get to the interesting part, defining the policies for each table and we'll use the information contained in the JWT token to restrict the rows a user can access
+Now we get to the interesting part, defining the policies for each table and we'll use the information contained in the JWT token to restrict the rows a user can access.
+
+Let's open the `db/authorization/privileges.sql` file and add the following policies 
 
 ```sql
--- sql/data/clients.sql
-...
-alter table data.clients enable row level security;
-grant select, insert, update, delete on data.clients to api_users;
-create policy access_own_rows on data.clients to api_users, webuser
-using ( util.current_role() = 'webuser' and util.app_user_id() = user_id )
-with check ( util.current_role() = 'webuser' and util.app_user_id() = user_id);
-```
-```sql
--- sql/data/projects.sql
-...
-alter table data.projects enable row level security;
-grant select, insert, update, delete on data.projects to api_users;
-create policy access_own_rows on data.projects to api_users, webuser 
-using ( util.current_role() = 'webuser' and util.app_user_id() = user_id )
-with check ( util.current_role() = 'webuser' and util.app_user_id() = user_id);
-```
-```sql
--- sql/data/tasks.sql
-...
-alter table data.tasks enable row level security;
-grant select, insert, update, delete on data.tasks to api_users;
-create policy access_own_rows on data.tasks to api_users, webuser
-using ( util.current_role() = 'webuser' and util.app_user_id() = user_id )
-with check ( util.current_role() = 'webuser' and util.app_user_id() = user_id);
-```
-```sql
--- sql/data/project_comments.sql
-...
-alter table data.project_comments enable row level security;
-grant select, insert, update, delete on data.project_comments to api_users;
-create policy access_own_rows on data.project_comments to api_users, webuser
-using ( util.current_role() = 'webuser' and util.app_user_id() = user_id )
-with check ( util.current_role() = 'webuser' and util.app_user_id() = user_id);
-```
-```sql
--- sql/data/task_comments.sql
-...
-alter table data.task_comments enable row level security;
-grant select, insert, update, delete on data.task_comments to api_users;
-create policy access_own_rows on data.task_comments to api_users, webuser
-using ( util.current_role() = 'webuser' and util.app_user_id() = user_id )
-with check ( util.current_role() = 'webuser' and util.app_user_id() = user_id);
-```
+-- ...
+set search_path = data, public;
 
-When new data is inserted, we need to give a default value for the `user_id` column in each table.
+alter table client enable row level security;
+grant select, insert, update, delete on client to api;
+create policy access_own_rows on client to api
+using ( request.user_role() = 'webuser' and request.user_id() = user_id )
+with check ( request.user_role() = 'webuser' and request.user_id() = user_id);
+
+
+alter table project enable row level security;
+grant select, insert, update, delete on project to api;
+create policy access_own_rows on project to api
+using ( request.user_role() = 'webuser' and request.user_id() = user_id )
+with check ( request.user_role() = 'webuser' and request.user_id() = user_id);
+
+
+alter table task enable row level security;
+grant select, insert, update, delete on task to api;
+create policy access_own_rows on task to api
+using ( request.user_role() = 'webuser' and request.user_id() = user_id )
+with check ( request.user_role() = 'webuser' and request.user_id() = user_id);
+
+
+alter table project_comment enable row level security;
+grant select, insert, update, delete on project_comment to api;
+create policy access_own_rows on project_comment to api
+using ( request.user_role() = 'webuser' and request.user_id() = user_id )
+with check ( request.user_role() = 'webuser' and request.user_id() = user_id);
+
+alter table task_comment enable row level security;
+grant select, insert, update, delete on task_comment to api;
+create policy access_own_rows on task_comment to api
+using ( request.user_role() = 'webuser' and request.user_id() = user_id )
+with check ( request.user_role() = 'webuser' and request.user_id() = user_id);
+```
+Now that we have the policies set, let's try the last request again
+
+```sql
+curl -H "Authorization: Bearer $JWT_TOKEN" http://localhost:8080/rest/clients?select=id,name
+```
+And the result is
+
+```sql
+[{"id":1,"name":"Apple"},{"id":2,"name":"Microsoft"}]
+```
+Much better!
+
+Now, for this to work when new data is inserted, we need to give a default value for the `user_id` column in each table.
 
 Have this column definition for all tables in the `data` schema look like this
 
 ```sql
-...
-user_id      int not null references data.users(id) default util.app_user_id(),
-...
+user_id      int not null references "user"(id) default request.user_id(),
 ```
 
 ### Authentication
