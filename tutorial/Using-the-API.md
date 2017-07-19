@@ -85,5 +85,5 @@ python -mjson.tool
 
     `Key is still referenced from table "task_comment"`
 
-    This is another example of a safety net the database gives you when you leverage its features, it will not let you corrupt your data by accident. We will have to be specific using `ON DELETE` what happens to related comments when a task is deleted. It might seem annoying at first but this strictness will save you a lot of headake in the long run.
+This is another example of a safety net the database gives you when you leverage its features, it will not let you corrupt your data by accident. We will have to be specific using `ON DELETE` what happens to related comments when a task is deleted. It might seem annoying at first but this strictness will save you a lot of headake in the long run.
 
