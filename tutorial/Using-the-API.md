@@ -36,6 +36,40 @@ curl -s -X PATCH \
 "http://localhost:8080/rest/projects?select=id,name,created_on,updated_on&id=eq.1" | \
 python -mjson.tool
 ```
+You probably just noticed that after the operation above, `updated_on` field was still `null`. We forgot to give it a value.
+Easy fix, add this to `db/src/data/tables.sql` file
+
+```sql
+-- ...
+create or replace function set_updated_on() returns trigger as $$
+begin
+  new.updated_on = now();
+  return new;
+end
+$$ language plpgsql;
+
+create trigger client_set_updated_on
+before update on "client"
+for each row execute procedure set_updated_on();
+
+
+create trigger project_set_updated_on
+before update on "project"
+for each row execute procedure set_updated_on();
+
+create trigger task_set_updated_on
+before update on "task"
+for each row execute procedure set_updated_on();
+
+create trigger task_comment_set_updated_on
+before update on "task_comment"
+for each row execute procedure set_updated_on();
+
+create trigger project_comment_set_updated_on
+before update on "project_comment"
+for each row execute procedure set_updated_on();
+```
+If you try that update again, you will see the property change each time.
 
 **Delete a task**
 ```sh
