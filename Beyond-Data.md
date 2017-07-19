@@ -1,18 +1,26 @@
 ## Overview
 
-Most of us are used to building backend systems in a specific way. No matter the stack used, you usually have a webserver in front that besides serving static content, routes all the requests to a collection of scripts that implement all the logic in the system (probably using some kind of framework to organize them). At the bottom of the stack sits the database that is only responsible of storing the data. This of course works but is not the only way to build systems and not necessarily the best way. The edges of this system (webserver/database) are very powerful tools with a ton of functionality embedded in them and when properly leveraged, can result in a dramatic reduction of code complexity, performance gains and increase in iteration speed. Just because your logic is in a single language/place does not mean the system is *[simpler](https://www.youtube.com/watch?v=rI8tNMsozo0)*. This starter kit takes a holistic approach when implementing an API and tries to leverage all features of the underlying components to achieve a particular goal.
+Most of us are used to building backend systems in a specific way. No matter the stack used, you usually have a web server in front that besides serving static content, routes all the requests to a collection of scripts that implement all the logic in the system (probably using some kind of framework to organize them). At the bottom of the stack sits the database that is only responsible for storing the data. This of course works but is not the only way to build systems and not necessarily the best way. The edges of this system (web server/database) are very powerful tools with a ton of functionality embedded in them and when properly leveraged, can result in a dramatic reduction of code complexity, performance gains and an increase in iteration speed. Just because your logic is in a single language/place does not mean the system is *[simpler](https://www.youtube.com/watch?v=rI8tNMsozo0)*. This starter kit takes a holistic approach when implementing an API and tries to leverage all features of the underlying components to achieve a particular goal.
 
 Try to think of these components, not as separate processes (or even worse, distinct hardware) within your system but rather think of them as modules in your code. Just like in a traditional system control flows through a bunch of modules, an API request flows through these components and at each step you can take certain actions based on the current request. Just like in a traditional stack you would not implement caching in your auth module, or your "active record" module, it's the same here, you do not implement caching in the database but in front of it, even before the request hits the database. You do not send emails from within a stored procedure in the database, you send the email with a separate system that is only triggered by a database event.
 
 ## Mutations on complex views
 
-A lot of the times your views will be mostly a "mirror" of your underlying tables, maybe you'll rename or exclude a few columns, have some computed ones. In such cases, they become "automatically updatable views", meaning PostgreSQL knows how to handle and insert/update/delete on the view. However, there are cases when you create views that are a bit more complex like we did with `comments`. In such cases, you have to help out the database and tell it how to handle mutations on the view.
+A lot of the times your views will be mostly a "mirror" of your underlying tables, maybe you'll rename or exclude a few columns, have some computed ones. In such cases, they automatically become "updatable views", meaning PostgreSQL knows how to handle an insert/update/delete on the view. However, there are cases when you create views that are a bit more complex like we did with `comments`. In such cases, you have to help out the database and tell it how to handle mutations on the view.
 
-First, we'll create our own function that knows how to route the data to the appropriate table. We'll create this function in the `data` table since it's not supposed to directly be available in the `api`
+First, we'll create our own function that knows how to route the data to the appropriate table. Since this function has to go in some schema, let's create one called `util`. We don't want to put it in the `api` schema since it will look like an endpoint that clients could call and we also don't want it in the `data` schema because it's a good idea to keep just table definitions there (probably it would be a good idea to move the `data.set_updated_on` function here too)
+
+```sh
+mkdir -p db/src/libs/util
+echo "drop schema if exists util cascade;" >> db/src/libs/util/schema.sql
+echo "create schema util;" >> db/src/libs/util/schema.sql
+echo "set search_path = util, public;" >> db/src/libs/util/schema.sql
+```
+now create this file
 
 ```sql
--- sql/data/mutation_comments_view.sql
-create or replace function data.mutation_comments_view() returns trigger as $$
+-- db/src/libs/util/mutation_comments_view.sql
+create or replace function mutation_comments_view() returns trigger as $$
     begin
         if (new.parent_type = 'task' or old.parent_type = 'task') then
             if (tg_op = 'DELETE') then
@@ -63,23 +71,25 @@ create or replace function data.mutation_comments_view() returns trigger as $$
 $$ security definer language plpgsql;
 ```
 
-Remember to include this function
+Remember to include this function in the schema file
 
-```sql
--- sql/data/schema.sql
-...
-\ir mutation_comments_view.sql;
+```sh
+echo "\ir mutation_comments_view.sql;" >> db/src/libs/util/schema.sql
 ```
 
-and now attach the function to the view as a trigger
+Include the `util` schema as a dependency in the `db/src/init.sql` file.
+```sql
+-- add this line just below the place where rabbitmq lib is includded
+\ir libs/util/schema.sql
+```
+
+and the last step is to attach the function to the view as a trigger in `db/src/api/views_and_procedures.sql`
 
 ```sql
--- sql/api/comments.sql
-...
+-- ...
 create trigger comments_mutation
-instead of insert or update or delete on api.comments
-    for each row execute procedure data.mutation_comments_view();
-
+instead of insert or update or delete on comments
+for each row execute procedure util.mutation_comments_view();
 ```
 
 Now the view looks just like another table with which we can work as usual.
