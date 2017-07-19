@@ -6,10 +6,10 @@ Try to think of these components, not as separate processes (or even worse, dist
 
 ## Restricting filtering capabilities
 
-By default, PostgREST will allow the client to filter by all columns and different operators. When your tables are small and you do not have a lot of users, this is not a problem but it can become one if you allow filtering on a text column using `like` operator for a table that has hundreds of thousands of rows, especially if you do not have an index on that column. As a general rule, you should not allow filtering by a column if that column is not part of an index. Let's see how we can accomplish this task. 
+By default, PostgREST will allow the client to filter by all columns and different operators. When your tables are small and you do not have a lot of users, this is not a problem but it can become one if you allow filtering on a text column using `like` operator for a table that has hundreds of thousands of rows, especially if you do not have an index on that column. As a general rule, you should not allow filtering by a column if that column is not part of an index.
 Let's see how we can accomplish this seemingly complicated task.
 
-Open `openresty/lualib/user_code/hooks.lua` file and let's first add a function that is called before each request (add it at the top of the file)
+Open `openresty/lualib/user_code/hooks.lua` file and add a function that will be called before each request (add it at the top of the file)
 
 ```lua
 local function check_filters()
@@ -84,7 +84,7 @@ Request-Time: 0.000
 filtering by name/like is not allowed
 ```
 
-this function is not perfect yet, the pattern matching could use a little more care but you get the idea how a few lua lines in the OpenResty context can be a powerful thing when you want to change or alter the incomming request before it reaches the database.
+This function is not perfect yet, the pattern matching could use a little more care but you get the idea how a few Lua lines in the OpenResty context can be a powerful thing when you want to change or alter the incoming request before it reaches the database.
 
 ## Reacting to database events
 
