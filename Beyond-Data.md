@@ -21,53 +21,55 @@ now create this file
 ```sql
 -- db/src/libs/util/mutation_comments_view.sql
 create or replace function mutation_comments_view() returns trigger as $$
-    begin
+declare
+    c record;
+    parent_type text;
+begin
+    if (tg_op = 'DELETE') then
+        if old.parent_type = 'task' then
+            delete from data.task_comment where id = old.id;
+            if not found then return null; end if;
+        elsif old.parent_type = 'project' then
+            delete from data.project_comment where id = old.id;
+            if not found then return null; end if;
+        end if;
+        return old;
+    elsif (tg_op = 'UPDATE') then
         if (new.parent_type = 'task' or old.parent_type = 'task') then
-            if (tg_op = 'DELETE') then
-                delete from data.task_comments where id = old.id;
-                if not found then return null; end if;
-                return old;
-            elsif (tg_op = 'UPDATE') then
-                update data.task_comments 
-                set 
-                    body = coalesce(new.body, old.body),
-                    task_id = coalesce(new.task_id, old.task_id),
-                    created_on = coalesce(new.created_on, old.created_on),
-                    updated_on = coalesce(new.updated_on, old.updated_on)
-                where id = old.id;
-                if not found then return null; end if;
-                return new;
-            elsif (tg_op = 'INSERT') then
-                insert into data.task_comments
-                values(new.id, new.body, new.task_id, new.user_id, new.created_on, new.updated_on);
-                return new;
-            end if;
+            update data.task_comment 
+            set 
+                body = coalesce(new.body, old.body),
+                task_id = coalesce(new.task_id, old.task_id)
+            where id = old.id
+            returning * into c;
+            if not found then return null; end if;
+            return (c.id, c.body, 'task'::text, c.task_id, null::int, c.task_id, c.created_on, c.updated_on);
+        elsif (new.parent_type = 'project' or old.parent_type = 'project') then
+            update data.project_comment 
+            set 
+                body = coalesce(new.body, old.body),
+                project_id = coalesce(new.project_id, old.project_id)
+            where id = old.id
+            returning * into c;
+            if not found then return null; end if;
+            return (c.id, c.body, 'project'::text, c.project_id, c.project_id, null::int, c.created_on, c.updated_on);
+        end if;
+    elsif (tg_op = 'INSERT') then
+        if new.parent_type = 'task' then
+            insert into data.task_comment (body, task_id)
+            values(new.body, new.task_id)
+            returning * into c;
+            return (c.id, c.body, 'task'::text, c.task_id, null::int, c.task_id, c.created_on, c.updated_on);
+        elsif new.parent_type = 'project' then
+            insert into data.project_comment (body, project_id)
+            values(new.body, new.project_id)
+            returning * into c;
+            return (c.id, c.body, 'project'::text, c.project_id, c.project_id, null::int, c.created_on, c.updated_on);
         end if;
         
-        if (new.parent_type = 'project' or old.parent_type = 'project') then
-            if (tg_op = 'DELETE') then
-                delete from data.project_comments where id = old.id;
-                if not found then return null; end if;
-                return old;
-            elsif (tg_op = 'UPDATE') then
-                update data.project_comments 
-                set 
-                    body = coalesce(new.body, old.body),
-                    project_id = coalesce(new.project_id, old.project_id),
-                    created_on = coalesce(new.created_on, old.created_on),
-                    updated_on = coalesce(new.updated_on, old.updated_on)
-                where id = old.id;
-                if not found then return null; end if;
-                return new;
-            elsif (tg_op = 'INSERT') then
-                insert into data.project_comments
-                values(new.id, new.body, new.project_id, new.user_id, new.created_on, new.updated_on);
-                return new;
-            end if;
-        end if;
-
-        return null;
-    end;
+    end if;
+    return null;
+end;
 $$ security definer language plpgsql;
 ```
 
@@ -79,7 +81,7 @@ echo "\ir mutation_comments_view.sql;" >> db/src/libs/util/schema.sql
 
 Include the `util` schema as a dependency in the `db/src/init.sql` file.
 ```sql
--- add this line just below the place where rabbitmq lib is includded
+-- add this line just below the place where rabbitmq lib is included
 \ir libs/util/schema.sql
 ```
 
@@ -94,6 +96,32 @@ for each row execute procedure util.mutation_comments_view();
 
 Now the view looks just like another table with which we can work as usual.
 A different way to handle this would be to expose distinct stored procedures like `insert_comment` `update_comment` or even more specific like `add_task_comment`.
+
+Let's try an insert
+
+```sh
+curl -s -X POST \
+-H "Authorization: Bearer $JWT_TOKEN" \
+-H "Content-Type: application/json" \
+-H "Accept: application/vnd.pgrst.object+json" \
+-H 'Prefer: return=representation' \
+-d '{"body": "Hi there!","parent_type": "task","task_id":1}'  \
+http://localhost:8080/rest/comments| \
+python -mjson.tool
+```
+
+and an update now
+
+```sh
+curl -s -X PATCH \
+-H "Authorization: Bearer $JWT_TOKEN" \
+-H "Content-Type: application/json" \
+-H "Accept: application/vnd.pgrst.object+json" \
+-H 'Prefer: return=representation' \
+-d '{"body":"This is going to be awesome!"}'  \
+"http://localhost:8080/rest/comments?id=eq.1&parent_type=eq.project" | \
+python -mjson.tool
+```
 
 
 ## Restricting filtering capabilities
