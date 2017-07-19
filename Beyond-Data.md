@@ -7,23 +7,84 @@ Try to think of these components, not as separate processes (or even worse, dist
 ## Restricting filtering capabilities
 
 By default, PostgREST will allow the client to filter by all columns and different operators. When your tables are small and you do not have a lot of users, this is not a problem but it can become one if you allow filtering on a text column using `like` operator for a table that has hundreds of thousands of rows, especially if you do not have an index on that column. As a general rule, you should not allow filtering by a column if that column is not part of an index. Let's see how we can accomplish this task. 
+Let's see how we can accomplish this seemingly complicated task.
+
+Open `openresty/lualib/user_code/hooks.lua` file and let's first add a function that is called before each request (add it at the top of the file)
 
 ```lua
--- lua/user_module.lua
--- Hook function to remove the undesired filter capabilities from nodes
-local function argument_filter(parent_entity, entity, column, operator)
-    local parent = parent_entity or 'root'
-    local blacklist = {
-        root_comments_name_like = true,
-        root_tasks_name_like = true,
-        projects_comments_name_like = true
-    }
-    if blacklist[ parent .. '_' .. entity .. '_' .. column .. '_' .. operator ] then
-        return false
-    end
-    return true
+local function check_filters()
+   print 'I will be making sure no one does anything fishy'
 end
+-- ...
 ```
+
+and make sure to call it in `on_rest_request` function.
+
+In your dev console, switch to the OpenResty tab and observe the result of the following request
+
+```sh
+curl -s -G -X GET \
+-H "Authorization: Bearer $JWT_TOKEN" \
+"http://localhost:8080/rest/projects?name=like.*OS" \
+| python -mjson.tool
+```
+You should see a few lines similar to these
+```
+2017/07/19 09:04:23 [notice] 53#53: *109 [lua] hooks.lua:2: check_filters(): I will be making sure no one does anything fishy, client: 172.18.0.1, server: _, request: "GET  /rest/projects?name=like.*OS HTTP/1.1", host: "localhost:8080"
+2017/07/19 09:04:23 [info] 53#53: *109 client 172.18.0.1 closed keepalive connection
+[19/Jul/2017:09:04:23 +0000] "GET /rest/projects?name=like.*OS HTTP/1.1" 200 204 "0.046 ms"
+```
+
+Now that we know our function is being called, let's see how we can accomplish our task.
+The best source for writing lua scripts in the context of OpenResty is the github repo README of the [lua-nginx-module](https://github.com/openresty/lua-nginx-module)
+
+Change the function `check_filters` to this definition
+```lua
+local function check_filters()
+    local blacklist = {
+        projects_name_like = true
+    }
+    local table = ngx.var.uri:gsub('/internal/rest/', '')
+    
+    local args = ngx.req.get_uri_args()
+    for key, val in pairs(args) do
+        local column = key;
+        local operator, value = val:match("([^.]+)%.(.*)")
+        if blacklist[ table .. '_' .. column .. '_' .. operator ] then
+            ngx.status = ngx.HTTP_BAD_REQUEST 
+            ngx.say('filtering by ' .. column .. '/' .. operator .. ' is not allowed')
+            ngx.exit(ngx.HTTP_OK)
+        end
+    end
+end
+
+```
+
+If we run this request now
+```sh
+curl -i -s -G -X GET \
+-H "Authorization: Bearer $JWT_TOKEN" \
+"http://localhost:8080/rest/projects?name=like.*OS"
+```
+
+The result will be
+```
+HTTP/1.1 400 Bad Request
+Server: openresty
+Date: Wed, 19 Jul 2017 09:43:47 GMT
+Content-Type: application/json
+Transfer-Encoding: chunked
+Connection: keep-alive
+X-Frame-Options: SAMEORIGIN
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 1; mode=block
+Content-Location: /rest
+Request-Time: 0.000
+
+filtering by name/like is not allowed
+```
+
+this function is not perfect yet, the pattern matching could use a little more care but you get the idea how a few lua lines in the OpenResty context can be a powerful thing when you want to change or alter the incomming request before it reaches the database.
 
 ## Reacting to database events
 
