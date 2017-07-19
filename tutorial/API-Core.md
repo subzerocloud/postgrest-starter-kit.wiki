@@ -468,6 +468,127 @@ http://localhost:8080/rest/clients?select=id,created_on
 {"id":4,"created_on":"2017-07-18T12:13:47.202074+00:00"}
 ```
 
+## Mutations on complex views
+
+A lot of the times your views will be mostly a "mirror" of your underlying tables, maybe you'll rename or exclude a few columns, have some computed ones. In such cases, they automatically become "updatable views", meaning PostgreSQL knows how to handle an insert/update/delete on the view. However, there are cases when you create views that are a bit more complex like we did with `comments`. In such cases, you have to help out the database and tell it how to handle mutations on the view.
+
+First, we'll create our own function that knows how to route the data to the appropriate table. Since this function has to go in some schema, let's create one called `util`. We don't want to put it in the `api` schema since it will look like an endpoint that clients could call and we also don't want it in the `data` schema because it's a good idea to keep just table definitions there (probably it would be a good idea to move the `data.set_updated_on` function here too)
+
+```sh
+mkdir -p db/src/libs/util
+echo "drop schema if exists util cascade;" >> db/src/libs/util/schema.sql
+echo "create schema util;" >> db/src/libs/util/schema.sql
+echo "set search_path = util, public;" >> db/src/libs/util/schema.sql
+```
+now create this file
+
+```sql
+-- db/src/libs/util/mutation_comments_view.sql
+create or replace function mutation_comments_view() returns trigger as $$
+declare
+    c record;
+    parent_type text;
+begin
+    if (tg_op = 'DELETE') then
+        if old.parent_type = 'task' then
+            delete from data.task_comment where id = old.id;
+            if not found then return null; end if;
+        elsif old.parent_type = 'project' then
+            delete from data.project_comment where id = old.id;
+            if not found then return null; end if;
+        end if;
+        return old;
+    elsif (tg_op = 'UPDATE') then
+        if (new.parent_type = 'task' or old.parent_type = 'task') then
+            update data.task_comment 
+            set 
+                body = coalesce(new.body, old.body),
+                task_id = coalesce(new.task_id, old.task_id)
+            where id = old.id
+            returning * into c;
+            if not found then return null; end if;
+            return (c.id, c.body, 'task'::text, c.task_id, null::int, c.task_id, c.created_on, c.updated_on);
+        elsif (new.parent_type = 'project' or old.parent_type = 'project') then
+            update data.project_comment 
+            set 
+                body = coalesce(new.body, old.body),
+                project_id = coalesce(new.project_id, old.project_id)
+            where id = old.id
+            returning * into c;
+            if not found then return null; end if;
+            return (c.id, c.body, 'project'::text, c.project_id, c.project_id, null::int, c.created_on, c.updated_on);
+        end if;
+    elsif (tg_op = 'INSERT') then
+        if new.parent_type = 'task' then
+            insert into data.task_comment (body, task_id)
+            values(new.body, new.task_id)
+            returning * into c;
+            return (c.id, c.body, 'task'::text, c.task_id, null::int, c.task_id, c.created_on, c.updated_on);
+        elsif new.parent_type = 'project' then
+            insert into data.project_comment (body, project_id)
+            values(new.body, new.project_id)
+            returning * into c;
+            return (c.id, c.body, 'project'::text, c.project_id, c.project_id, null::int, c.created_on, c.updated_on);
+        end if;
+        
+    end if;
+    return null;
+end;
+$$ security definer language plpgsql;
+```
+
+Remember to include this function in the schema file
+
+```sh
+echo "\ir mutation_comments_view.sql;" >> db/src/libs/util/schema.sql
+```
+
+Include the `util` schema as a dependency in the `db/src/init.sql` file.
+```sql
+-- add this line just below the place where rabbitmq lib is included
+\ir libs/util/schema.sql
+```
+
+and the last step is to attach the function to the view as a trigger in `db/src/api/views_and_procedures.sql`
+
+```sql
+-- ...
+create trigger comments_mutation
+instead of insert or update or delete on comments
+for each row execute procedure util.mutation_comments_view();
+```
+
+Now the view looks just like another table with which we can work as usual.
+A different way to handle this would be to expose distinct stored procedures like `insert_comment` `update_comment` or even more specific like `add_task_comment`.
+
+Let's try an insert
+
+```sh
+curl -s -X POST \
+-H "Authorization: Bearer $JWT_TOKEN" \
+-H "Content-Type: application/json" \
+-H "Accept: application/vnd.pgrst.object+json" \
+-H 'Prefer: return=representation' \
+-d '{"body": "Hi there!","parent_type": "task","task_id":1}'  \
+http://localhost:8080/rest/comments| \
+python -mjson.tool
+```
+
+and an update now
+
+```sh
+curl -s -X PATCH \
+-H "Authorization: Bearer $JWT_TOKEN" \
+-H "Content-Type: application/json" \
+-H "Accept: application/vnd.pgrst.object+json" \
+-H 'Prefer: return=representation' \
+-d '{"body":"This is going to be awesome!"}'  \
+"http://localhost:8080/rest/comments?id=eq.1&parent_type=eq.project" | \
+python -mjson.tool
+```
+
+
+
 ## Progress
 
 Let's stop for a second and see how much we've accomplished so far.
@@ -484,23 +605,23 @@ What you see above is a query that will return all the clients and their project
 Let's see how much code we had to write for that.
 
 ```
-$ cloc --include-lang=SQL db/src/api/views_and_procedures.sql db/src/data/tables.sql db/src/authorization/privileges.sql 
-       3 text files.
-       3 unique files.                              
+$ $ cloc --include-lang=SQL db/src/api/views_and_procedures.sql db/src/data/tables.sql db/src/authorization/privileges.sql db/src/libs/util/
+       5 text files.
+       5 unique files.                              
        0 files ignored.
 
-http://cloc.sourceforge.net v 1.64  T=0.02 s (192.0 files/s, 12097.5 lines/s)
+http://cloc.sourceforge.net v 1.64  T=0.03 s (146.2 files/s, 8276.3 lines/s)
 -------------------------------------------------------------------------------
 Language                     files          blank        comment           code
 -------------------------------------------------------------------------------
-SQL                              3             32             22            135
+SQL                              5             47             23            213
 -------------------------------------------------------------------------------
-SUM:                             3             32             22            135
+SUM:                             5             47             23            213
 -------------------------------------------------------------------------------
 ```
 
 
-In just about 150 LOC, out of which about half are table definitions, we implemented a REST API. We have an authorization mechanism and we can make sure each user sees only what he is supposed to see (his data). We've decoupled our `api` from our underlying `data` model by using a separate schema that has only views and stored procedures in it. We do our user input validation using constraints and for any process that is more complex and takes few steps to complete (login/signup) we can use stored procedures in all the languages supported by PostgreSQL. To do all this we did not have to write a single line of imperative logic, we only defined our data and the rules controlling the access.
+In just about 200 LOC, out of which about half are table definitions, we implemented a REST API. We have an authorization mechanism and we can make sure each user sees only what he is supposed to see (his data). We've decoupled our `api` from our underlying `data` model by using a separate schema that has only views and stored procedures in it. We do our user input validation using constraints and for any process that is more complex and takes few steps to complete (login/signup) we can use stored procedures in all the languages supported by PostgreSQL. To do all this we did not have to write a single line of imperative logic, we only defined our data and the rules controlling the access.
 
 And that is all, we have the core of our API ready, the part that deals strictly with the data inside our database.
 It's time to take a break from all that coding and click around a bit and check out that API
