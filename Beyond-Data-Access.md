@@ -93,20 +93,20 @@ This function is not perfect yet, the pattern matching could use a little more c
 
 Whether we admit it or not, most of the time, 90% of what an API does is CRUD, enforce access rights and validate input, and that is OK :)! Up to this point, we've shown how you can do all that. If it mostly concerns the actual data, PostgreSQL is very flexible and allows you to easily interact with it, PostgREST provides the bridge from HTTP to SQL and OpenResty acts as a router in front of everything and it gives you the possibility to inspect and alter HTTP requests and responses that are in-flight. 
 
-However, even the most simple APIs usually have a couple of "paths" that need to interact with some other system and not only the specific data stored in the database. A classic example is sending an email on signup. The first thought is usually that you will have to do it inside a database trigger and actually you [can do that](http://brandolabs.com/pgmail), send an actual email. This shows just how versatile Postgres is. But you shouldn't, talking to remote systems is slow and you will be blocking for a good amount of time one database connection/process. Unless you are building a system with only a handful of users, avoid talking to remote systems from functions running in the database. Another possible way to implement this is by leveraging OpenResty and the ability to run custom logic at different stages of a HTTP request. In this specific case, before we send back the response to the client when he accesses `signup` endpoint, we could look at the response the database sent (and PostgREST forwarded) and if it was a success, we could run our custom function that sends the "welcome" email.
+However, even the most simple APIs usually have a couple of "paths" that need to interact with some other system and not only the specific data stored in the database. A classic example is sending an email on signup. The first thought is usually that you will have to do it inside a database trigger and actually you [can do that](http://brandolabs.com/pgmail), send an actual email. This shows just how versatile Postgres is. But you shouldn't, talking to remote systems is slow and you will be blocking for a good amount of time one database connection/process. Unless you are building a system with only a handful of users, avoid talking to remote systems from functions running in the database. Another possible way to implement this is by leveraging OpenResty and the ability to run custom logic at different stages of an HTTP request. In this specific case, before we send back the response to the client when he accesses `signup` endpoint, we could look at the response the database sent (and PostgREST forwarded) and if it was a success, we could run our custom function that sends the "welcome" email.
 
 !!! info
     It's important to remember that when in the Lua land running inside OpenResty/Nginx, you have complete freedom, you can do whatever you could have done in Node/PHP/Ruby, you can talk to other systems, run additional queries, make requests to other APIs.
 
-If you only have a handful of these type of cases then doing it in OpenResty, before or after the request reaches the database, is the path you should choose. It's just less moving parts.
+If you only have a handful of these type of cases than doing it in OpenResty, before or after the request reaches the database, is the path you should choose. It's just less moving parts.
 
-But there is a 3rd way! This method allows far greater flexibility, decoupling and separation of concern. When you have to react to all kinds of database events and implement custom logic that talks to other systems or maybe execute some long running computation, you can use this pattern to decouple the main task from additional work that needs to happen. The trick here is to first recognize that the expensive computation you need to run (generate report, talk to remote system) is a thing that can be executed asynchronously from the main request, you don't need to actually send the email to the user before you reply to the request with "signup success", you can send the email a fraction of a second later. If you look carefully, you will notice that this pattern comes up often, a lot of the tasks you need to perform do not have to necessarily be executed before you respond to the API request. This is exactly where a [Message queue](https://en.wikipedia.org/wiki/Message_queue) is useful. Whenever an event occurs in your system (a user just signed up for your service), you send a message to this queue and let a completely separate system (usually a simple script) take care or performing the additional tasks.
+But there is a 3rd way! This method allows for greater flexibility, decoupling and separation of concern. When you have to react to all kinds of database events and implement custom logic that talks to other systems or maybe execute some long running computation, you can use this pattern to decouple the main task from additional work that needs to happen. The trick here is to first recognize that the expensive computation you need to run (generate report, talk to remote system) is a thing that can be executed asynchronously from the main request, you don't need to actually send the email to the user before you reply to the request with "signup success", you can send the email a fraction of a second later. If you look carefully, you will notice that this pattern comes up often, a lot of the tasks you need to perform do not have to necessarily be executed before you respond to the API request. This is exactly where a [Message queue](https://en.wikipedia.org/wiki/Message_queue) is useful. Whenever an event occurs in your system (a user just signed up for your service), you send a message to this queue and let a completely separate system (usually a simple script) take care or performing the additional tasks.
 
 While this sounds complicated and fragile it's actually neither. For most of the systems, this pattern can be easily implemented using an `events` table. Your triggers will insert rows in this table whenever an even occurs triggered by an API request. Another script will read rows one by one from this table and do the additional work. Here is an [article](https://blog.2ndquadrant.com/what-is-select-skip-locked-for-in-postgresql-9-5/) explaining how reliably do this using a table as a queue. You'll often hear that using the database as a queue is bad but this exact method [is used by Stripe](https://brandur.org/postgres-queues) and it works well for loads up to 100 events/s and most of the time that's all you need.
 
 For simple things like sending emails the *table as a queue* works great and does not require additional components and if you can get away with it, don't complicate things, use it. But we all know that everyone wants live updates these days. It is next to impossible to do this with an `events` table. It would mean that every mutation in your database would have to be mirrored in this table. This is where the final piece of the puzzle comes in. 
 
-I am going to do a magic trick now and pull a [RabbitMQ](https://www.rabbitmq.com/) our of my hat. Just like the other components in our stack (OpenResty/PostgREST/PostgreSQL), it's an immensely powerful, flexible and battle tested piece of tech. It will give us yet another integration point and among other things will completely solve the "real-time updates" problem for us. 
+I am going to do a magic trick now and pull a [RabbitMQ](https://www.rabbitmq.com/) out of my hat. Just like the other components in our stack (OpenResty/PostgREST/PostgreSQL), it's an immensely powerful, flexible and battle tested piece of tech. It will give us yet another integration point and among other things will completely solve the "real-time updates" problem for us. 
 
 Before we get into that, we have not actually sent that "welcome" email yet? Let's do that.
 
@@ -270,15 +270,15 @@ This script can run on completely separate hardware, decoupled from your main sy
 
 PostgREST and this starter kit will take you 95% of the way when building your API. You will get there in no time and with an almost trivial amount of code. However, there are situations when it's hard to implement some use-cases within the constraints of a PostgREST based project. This is a general problem with systems that try to automate API creation, there are cases when it feels like you are fighting the tool and not solving your problem. You don't have to make that sacrifice here. It is possible to take full control of the flow.
 
-An example when an automated API creation tool does not quite provide the flexibility needed is the case of integrating a payment processor. Usually, these types of systems provide their own SDKs that you have to use and they generate quite a lot of back and forth with a remote system. Some services embed in their core code integrations with specific well know 3rd party systems (slack, stripe, etc.) but you don't have the freedom to integrate with anything you want, you are limited to maybe triggering a few webhooks here and there. 
+An example when an automated API creation tool does not quite provide the flexibility needed is the case of integrating a payment processor. Usually, these types of systems provide their own SDKs that you have to use and they generate quite a lot of back and forth with a remote system. Some services embed in their core code integrations with specific well know 3rd party systems (slack, stripe, etc.) but you don't have the freedom to integrate with anything you want, you are limited to maybe triggering a few web hooks here and there. 
 
-Let's get back to our example. We've built our API (and frontend) and users are happy with it, it's time to get paid for our hard work. We'll charge our customers a one-time fee of $99 and we'll use Stripe for that. Our frontend uses REST for communicating with the backend, however when integrating with Stripe is convenient to use it's recommended flow and that basically means you have to process a form submission.
+Let's get back to our example. We've built our API (and frontend) and users are happy with it, it's time to get paid for our hard work. We'll charge our customers a one-time fee of $99 and we'll use Stripe for that. Our front end uses REST for communicating with the backend, however when integrating with Stripe, it is convenient to use it's recommended flow and that basically means you have to process a form submission.
 
 Your frontend will display a page with a button like described in the [Stripe docs](https://stripe.com/docs/quickstart#checkout). Once the user goes through the process of entering his credit card, Stripe will hand over control our system where based on a token, we create the customer and charge his credit card.
 
-Now comes the interesting part, we hijack this a URL and handle the request ourselves instead of letting it reach PostgREST and the database.
+Now comes the interesting part, we hijack this URL and handle the request ourselves instead of letting it reach PostgREST and the database.
 ```
--- nginx/conf/includes/charge_customer.conf
+-- openresty/nginx/conf/includes/http/server/locations/charge_customer.conf
 location /rest/rpc/charge_customer {
     content_by_lua_file charge_customer.lua
 }
@@ -287,7 +287,7 @@ location /rest/rpc/charge_customer {
 
 
 !!! tip
-    I will be using lua directly to implement this custom endpoint but you are free you route this URL to any stack you chose. You can use your traditional stack alongside PostgREST to handle a few tricky bits and to your users, it will be indistinguishable.
+    I will be using Lua directly to implement this custom endpoint but you are free you route this URL to any stack you chose. You can use your traditional stack alongside PostgREST to handle a few tricky bits and to your api users it will be indistinguishable.
 
 
 Here is a script (which could use some error handling) that will accomplish the task.
@@ -295,22 +295,19 @@ Since we are taking over, we are responsible for checking the user is authentica
 
 
 ```lua
--- lua/charge_customer.lua
+-- openresty/lualib/user_code/charge_customer.lua
 
 local jwt = require 'resty.jwt'
-local ck = require 'resty.cookie'
 local cjson = require 'cjson'
 
-local jwt_secret = os.getenv('POSTGREST_JWT_SECRET')
+local jwt_secret = os.getenv('JWT_SECRET')
 local stripe_key = 'sk_test_xxxxxxxxxxxxxxxx'
 local stripe_endpoint = 'https://api.stripe.com/v1'
 local stripe_auth_header = 'Basic ' .. ngx.encode_base64(stripe_key ..':')
 
 -- check the request to the endpoint is made by an authenticated user
-local cookie = ck:new()
-local session_cookie = cookie:get('SESSIONID')
 local authorization = ngx.var.http_authorization
-local token = session_cookie or ( authorization and authorization:gsub('Bearer ', ''))
+local token = authorization:gsub('Bearer ', '')
 
 local jwt_obj = jwt:verify(jwt_secret, token)
 if jwt_obj and jwt_obj.valid then
@@ -354,6 +351,7 @@ if jwt_obj and jwt_obj.valid then
     })
 
     ngx.say('true')
+    -- we could also redirect the user here
 else
     -- if the user is not authenticated, this page does not exist
     ngx.status = ngx.HTTP_NOT_FOUND
