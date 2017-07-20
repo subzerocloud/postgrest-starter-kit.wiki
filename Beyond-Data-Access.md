@@ -114,26 +114,24 @@ Starter Kit already has everything in place to make sending messages from Postgr
 All we need to do now is to attach triggers to tables for which we want to monitor events/changes.
 
 ```sql
--- sql/data/users.sql
-...
+-- db/src/data/tables.sql
+-- ...
 create trigger send_change_event
-after insert or update or delete on data.users
+after insert or update or delete on "user"
 for each row execute procedure rabbitmq.on_row_change();
 ```
 
-Let's look at what that function is doing
+Let's look at what [that function](https://github.com/subzerocloud/postgrest-starter-kit/blob/master/db/src/libs/rabbitmq/schema.sql) is doing
 
 ```sql
--- sql/rabbitmq/on_row_change.sql
 create or replace function rabbitmq.on_row_change() returns trigger as $$
   declare
     routing_key text;
     row record;
   begin
     routing_key := 'row_change'
-                   '.table|'::text || TG_TABLE_NAME::text || 
-                   '.event|'::text || TG_OP::text ||
-                   '.user|'::text  || util.app_user_id()::text;
+                   '.table-'::text || TG_TABLE_NAME::text || 
+                   '.event-'::text || TG_OP::text;
     if (TG_OP = 'DELETE') then
         row := old;
     elsif (TG_OP = 'UPDATE') then
@@ -141,21 +139,21 @@ create or replace function rabbitmq.on_row_change() returns trigger as $$
     elsif (TG_OP = 'INSERT') then
         row := new;
     end if;
-    perform rabbitmq.send_app_message('app_events', routing_key, row_to_json(row));
+    perform rabbitmq.send_message('events', routing_key, row_to_json(row)::text);
     return null;
   end;
 $$ stable language plpgsql;
 ```
 
-So whenever something happens to a row, this function will look take the row, turn it into JSON and generate a new message that will enter RabbitMQ. Before we look at where exactly that message ends up, we need to take a look at the `routing_key` since this is a very important part of what happens to the message when it is received by RMQ.
+So whenever something happens to a row, this function will take the row, turn it into JSON and generate a new message that will enter RabbitMQ. Before we look at where exactly that message ends up, we need to take a look at the `routing_key` since this is a very important part of what happens to the message when it is received by RMQ.
 
 !!! info
     If you are completely new to the concept of *message brokers* and how they work, you can check out [RabbitMQ Tutorials](https://www.rabbitmq.com/getstarted.html)
 
-When a new signup event will occur, this will generate an event that will go through the message broker and every interested party can react to it. The message will look something like
+When a new signup event occurs, this will generate an event that will go through the message broker and every interested party can react to it. The message will look something like
 
 ```
-row_change.table|users.event|INSERT.user|null
+row_change.table-user.event-INSERT.user-null
 {
     "id":1,
     "firstname":"John",
@@ -168,26 +166,28 @@ row_change.table|users.event|INSERT.user|null
 }
 ```
 
-The routing key tells us exactly what happened (a row got inserted in the users table) and the message payload contains that actual row.
-This message will enter a topic exchange called `app_events`. As you can imagine, all kind of events will flow through that exchange. When we write a script that wants to send emails on signup, it does not mean that this script will receive every event and have logic to ignore the ones that do not matter to this script. Your script (message consumer) can tell a message broker what type of messages you are interested in and it will send you only the ones that match your specification. In this particular case we are interested only when rows are added to the users table, so we `bind` to this exchange using the following routing key
+The routing key tells us exactly what happened (a row got inserted in the user table) and the message payload contains that actual row.
+This message will be sent on the channel `events`, which by default is linked to `amq.topic` exchange in RMQ. the message proxying between PostgreSQL and RabbitMQ is done by [pg-amqp-bridge](https://github.com/subzerocloud/pg-amqp-bridge) utility which is configured [here](https://github.com/subzerocloud/postgrest-starter-kit/blob/master/docker-compose.yml#L88). 
+
+As you can imagine, all kind of events will flow through that exchange. When we write a script that wants to send emails on signup, it does not mean that this script will receive every event and have logic to ignore the ones that do not matter to this script. Your script (message consumer) can tell a message broker what type of messages it is interested in, and it will send only the ones that match your specification. In this particular case we are interested only when rows are added to the user table, so we `bind` to this exchange using the following routing key
 
 ```
-row_change.table|users.event|INSERT.#
+row_change.table-user.event-INSERT.#
 ```
 
-If we wanted to monitor all events that happen on the users table, the binding key can be
+If we wanted to monitor all events that happen on the user table, the binding key can be
 ```
-#.table|users.#
+#.table-user.#
 ```
 
 or maybe we want to inspect all the events that were triggered by a specific user, in this case, the binding key would be
 
 ```
-#.user|10
+#.user-10
 ```
 
 !!! info
-    It is important to understand that the format of the routing key is not something hard coded. You are free to change it to suit your needs. You are also free to send the events to any exchange you like.
+    It is important to understand that the format of the routing key is not something hard coded. You are free to change it to suit your needs. You are also free to send the events to any exchange you like, just remember to configure pg-amqp-bridge to forward them.
 
 So at this stage, we have the logic in place so that whenever someone signs up, this will trigger an event that will result in a message entering RabbitMQ. Let's see how we can actually send the email.
 
