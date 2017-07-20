@@ -192,8 +192,16 @@ or maybe we want to inspect all the events that were triggered by a specific use
 So at this stage, we have the logic in place so that whenever someone signs up, this will trigger an event that will result in a message entering RabbitMQ. Let's see how we can actually send the email.
 
 You can implement this script in any language you like but just to show how simple this can be, we'll do it using a shell script, just because we can. We could cheat and use something like [Mailgun](https://www.mailgun.com/) but instead, we'll actually send the email using our own Gmail account.
+Let's create our worker script
 
-```bash
+```sh
+mkdir -p workers
+touch workers/send_signup_email.sh
+chmod +x workers/send_signup_email.sh
+```
+Here is the contens (rember to input your actual gmail credentials)
+
+```sh
 #!/bin/bash
 
 # requires the following command line executables to be installed
@@ -208,33 +216,57 @@ GMAIL_USER=john.smith@gmail.com
 GMAIL_PASSWORD=supperlongpassword
 GMAIL_FROM="John Smith <john.smith@gmail.com>"
 
-echo "starting"
+echo "starting signup event monitoring"
 amqpspawn -h localhost -u $RABBITMQ_DEFAULT_USER -p $RABBITMQ_DEFAULT_PASS \
-    app_events "row_change.table|users.event|INSERT.#" --foreground | \
+    amq.topic "row_change.table-user.event-INSERT.#" --foreground -q signups --durable | \
     while read routing_key file; do ( 
-
-        FIRST_NAME=$(cat $file | jq -c -r '."firstname"')
-        LAST_NAME=$(cat $file | jq -c -r '."lastname"')
+        NAME=$(cat $file | jq -c -r '."name"')
         EMAIL=$(cat $file | jq -c -r '."email"')
+        printf "Sending signup email to ${NAME} <${EMAIL}> ..."
         
         sendEmail -o tls=yes \
         -xu $GMAIL_USER \
         -xp $GMAIL_PASSWORD \
         -s smtp.gmail.com:587 \
         -f "$GMAIL_FROM" \
-        -t "${FIRST_NAME} ${LAST_NAME} <${EMAIL}>" \
-        -u "Welcome to our service" \
-        -m "We hope you enjoy it"
+        -t "${NAME} <${EMAIL}>" \
+        -u "Welcome to our service (Khumbu Icefall)" \
+        -m "We hope you enjoy your stay."
         
         rm $file
-    ) done
-echo "done"
 
+        printf "done\n"
+    ) done
+echo "exiting ..."
 ```
 
-RPC CALL HERE TO SIGNUP
+Start up the script, it should look something like this:
 
-Did we just create a *microservice* :)? This script can run on completely separate hardware, decoupled from your main system. Another nice benefit is that event if the script is stopped or the hardware crashes because we specified `-q signup_events --durable`, RabbitMQ will hold on to all the signup events that happened in the meantime so when we restart the script, it will process the events retroactively.
+```sh
+$ ./workers/send_signup_email.sh 
+starting signup event monitoring
+```
+
+Now let's make the signup call
+
+```sh
+curl \
+-H "Content-Type: application/json" \
+-H "Accept: application/vnd.pgrst.object+json" \
+-d '{"name":"John Smith","email":"john@smith.com","password":"pass"}' \
+http://localhost:8080/rest/rpc/signup
+```
+
+In the window where the worker is running, you'll see
+```
+...
+Sending signup email to John Smith <john@smith.com> ...Jul 20 10:21:01 192-168-0-100 sendEmail[33764]: Email was sent successfully!
+done
+```
+
+Did we just create a *microservice* :)?
+
+This script can run on completely separate hardware, decoupled from your main system. Another nice benefit is that even if the script is stopped or the hardware crashes because we specified `-q signups --durable`, RabbitMQ will hold on to all the signup events that happened in the meantime so when we restart the script, it will process the events retroactively.
 
 ## When all else fails, take full control
 
