@@ -1,6 +1,3 @@
-** WARNING!!! this content was written with a slightly different setup, it needs some updates!! **
-
-
 ## What We're Building
 
 As tradition goes we'll build and API for a To-do app but we'll go much further than the concept of tasks. We'll have users, clients, projects, tasks and (real-time) comments, all the core models to build a complete API for a project management tool. We'll also have a codename for this secret project, "Khumbu Icefall", you get extra points if you can figure out why I chose the name. 
