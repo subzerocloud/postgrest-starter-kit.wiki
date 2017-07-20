@@ -222,7 +222,7 @@ amqpspawn -h localhost -u $RABBITMQ_DEFAULT_USER -p $RABBITMQ_DEFAULT_PASS \
     while read routing_key file; do ( 
         NAME=$(cat $file | jq -c -r '."name"')
         EMAIL=$(cat $file | jq -c -r '."email"')
-        printf "Sending signup email to ${NAME} <${EMAIL}> ..."
+        printf "Sending signup email to ${NAME} <${EMAIL}>... "
         
         sendEmail -o tls=yes \
         -xu $GMAIL_USER \
@@ -234,8 +234,6 @@ amqpspawn -h localhost -u $RABBITMQ_DEFAULT_USER -p $RABBITMQ_DEFAULT_PASS \
         -m "We hope you enjoy your stay."
         
         rm $file
-
-        printf "done\n"
     ) done
 echo "exiting ..."
 ```
