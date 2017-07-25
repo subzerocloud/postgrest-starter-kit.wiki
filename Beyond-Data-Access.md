@@ -50,7 +50,7 @@ local function check_filters()
     for key, val in pairs(args) do
         local column = key;
         local operator, value = val:match("([^.]+)%.(.*)")
-        if blacklist[ table .. '_' .. column .. '_' .. operator ] then
+        if operator and blacklist[ table .. '_' .. column .. '_' .. operator ] then
             ngx.status = ngx.HTTP_BAD_REQUEST 
             ngx.say('filtering by ' .. column .. '/' .. operator .. ' is not allowed')
             ngx.exit(ngx.HTTP_OK)
