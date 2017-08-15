@@ -6,6 +6,7 @@
 - [PostgreSQL Concepts](PostgreSQL-Concepts)
 - [Athentication / Authorization Flow](Athentication-Authorization-Flow)
 - [Iterative Development Workflow](Iterative-Development-Workflow)
+- [Production Infrastructure (AWS ECS+RDS)](Production-Infrastructure)
 - Tutorial
 	- [Overview](Tutorial-Overview)
 	- [API Core](API-Core)
