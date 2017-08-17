@@ -153,6 +153,10 @@ CREATE VIEW todos AS
    FROM data.todo;
 REVOKE ALL ON TABLE todos FROM webuser;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE todos TO webuser;
+REVOKE ALL(id) ON TABLE todos FROM anonymous;
+GRANT SELECT(id) ON TABLE todos TO anonymous;
+REVOKE ALL(todo) ON TABLE todos FROM anonymous;
+GRANT SELECT(todo) ON TABLE todos TO anonymous;
 
 COMMIT TRANSACTION;
 ```
