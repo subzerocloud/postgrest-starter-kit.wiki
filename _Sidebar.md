@@ -7,6 +7,7 @@
 - [Athentication / Authorization Flow](Athentication-Authorization-Flow)
 - [Iterative Development Workflow](Iterative-Development-Workflow)
 - [Production Infrastructure (AWS ECS+RDS)](Production-Infrastructure)
+- [Pushing to Production](Pushing-to-Production)
 - Tutorial
 	- [Overview](Tutorial-Overview)
 	- [API Core](API-Core)
