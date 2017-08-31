@@ -1,14 +1,14 @@
 ## Overview
 One of the reasons developer avoid puting any logic in the database is because it's a pain to move that logic from a file (storred in git) to the environment (the database) where it is executed. In many ways it's similar to the workflow you have when developing in a compile language like C/Java/Go where is an aditional step, compiling, before you can see the code in action. But it databases it's a bit worse because it's not as easey to move that code as a one line command to compile a C program.
-This is the reason we developed the [subZero devtools](https://github.com/subzerocloud/devtools). The goal is to make the development workflow for writing code that lives in the databse (tables/views/stored procedures/...) as close as possible to the workflow of a Ruby/PHP/Node developer. We want to be able to just save a (sql) file and have that logic immediatly running in the database, ready for you to execute. While moving SQL code from files to the database is a core feature, the devtools do a lot more, they will also do the same thing for nginx configs and lua code (running in nginx). They also give you a nice interface to look at the logs of each component of the stack and see the result of a REST call to the api.
+This is the reason we developed the [subzero-cli](https://github.com/subzerocloud/subzero-cli). The goal is to make the development workflow for writing code that lives in the databse (tables/views/stored procedures/...) as close as possible to the workflow of a Ruby/PHP/Node developer. We want to be able to just save a (sql) file and have that logic immediatly running in the database, ready for you to execute. While moving SQL code from files to the database is a core feature, `subzero-cli` does a lot more, it will also do the same thing for nginx configs and lua code (running in nginx). It will also give you a nice interface to look at the logs of each component of the stack and see the result of a REST call to the api in addition to creating and managing your database migrations.
 
 Check out how the whole thing looks (although you don't in the gif the process of saving the file). 
 
 [[/images/postgrest-starter-kit.gif| width = 700px ]]
 
 ## Install
-Follow the [install instructions](https://github.com/subzerocloud/devtools#install) to get the devtools on you system.
-If you don't be using for now the `migrations` part of the devtools (which is used only when starting to move code to production) you can skip the *dependencies* step and just run `npm install -g subzero-cli` and you are done.
+Follow the [install instructions](https://github.com/subzerocloud/subzero-cli#install).
+If you won't be using for now the `migrations` subcommand (which is used only when starting to move code to production) you can skip the *dependencies* step and just run `npm install -g subzero-cli` and you are done.
 
 ## Workflow
 

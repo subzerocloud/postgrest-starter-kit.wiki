@@ -33,11 +33,11 @@ The result should look something like this
 ```json
 [{"id":1},{"id":3},{"id":6}]
 ```
-Install and bring up the [developer tools](https://github.com/subzerocloud/postgrest-starter-kit/wiki/Installation#developer-tools)
+Install and bring up the [subzero dashboard](https://github.com/subzerocloud/postgrest-starter-kit/wiki/Installation#subzero-cli)
 
-Now that we have the API and `sz` up and running, let's see what we can do.
+Now that we have the API and `subzero dashboard` up and running, let's see what we can do.
 
-Run this request again and see it reflected in the dev console
+Run this request again and see it reflected on the PostgreSQL logs tab in the subzero dashboard
 
 ```sh
 curl http://localhost:8080/rest/todos?select=id
@@ -56,8 +56,6 @@ curl -H "Authorization: Bearer $JWT_TOKEN" http://localhost:8080/rest/todos?sele
 Notice the first item in the list `{"id":1,"todo":"item_1"}`.
 Open the file `db/src/sample_data/data.sql` and change `item_1` to `updated` and save the file.
 
-Look at the console window again, you should see in the bottom window the text `Ready --------------`.
-
 Run the last request again
 
 ```sh
@@ -65,7 +63,7 @@ curl -H "Authorization: Bearer $JWT_TOKEN" http://localhost:8080/rest/todos?sele
 ```
 
 ```json
-[{"id":1,"todo":"updated"},{"id":3,"todo":"item_3"},{"id":6,"todo":"item_6"}]
+[{"id":1,"todo":"item_1"},{"id":2,"todo":"item_2"},{"id":3,"todo":"item_3"},{"id":6,"todo":"item_6"}]
 ```
 
 This process works for any `*.sql` `*.lua` `*.conf` file, you just make the change, save the file and you can run your next request, assuming your changes were valid (when working with sql, look at the PostgreSQL window).

@@ -18,24 +18,19 @@ Try a simple request
 curl http://localhost:8080/rest/todos?select=id,todo
 ```
 
-### Developer Tools
-Now install the developer tools that help you in your development process
-Find the [latest release](https://github.com/subzerocloud/devtools/releases/) version.<br />
-Download the binary and place it in your `$PATH`<br />
-Sample commands for Mac with the release v0.0.9
-```bash
-  wget https://github.com/subzerocloud/devtools/releases/download/v0.0.9/subzero_devtools-macos-v0.0.9.gz
-  gunzip subzero_devtools-macos-v0.0.9.gz
-  chmod +x subzero_devtools-macos-v0.0.9
-  mv subzero_devtools-macos-v0.0.9 /usr/local/bin/
-  ln -s /usr/local/bin/subzero_devtools-macos-v0.0.9 /usr/local/bin/sz
+### subzero-cli
+Install `subzero-cli` by running
+```sh
+npm install -g subzero-cli
 ```
+*Note: `subzero-cli` has a few depenencies needed by the `migrations` subcommand but we can skip them for now since we will not be using it.
+You can check the [install instructions](https://github.com/subzerocloud/subzero-cli#install) on how to install those depenencies*
 
 In the root folder of your project run the command
 ```
-sz
+subzero dashboard
 ```
 
 You should see a screen like this (From now on, we'll always have this running when iterating on our project)
-![DevTools](https://github.com/subzerocloud/devtools/blob/master/screenshot.png?raw=true "DevTools")
+![subzero-cli](https://github.com/subzerocloud/subzero-cli/blob/master/screenshot.png?raw=true "subzero-cli")
 
