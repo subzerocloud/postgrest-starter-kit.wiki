@@ -1,7 +1,8 @@
 ## Overview
-In the [previous page](Production-Infrastructure) we have setup our production infrastructure and build pipeline (ECS/RDS/Github/CricleCI) and it's just wating to build our code. As you know, pushing database code to production is not as easy as replacing som files. We need to generate the SQL DDL (Data Definition Language) statements that take our database code from old version to the new one.
+In the [previous page](Production-Infrastructure) we have setup our production infrastructure and build pipeline (ECS/RDS/Github/CricleCI) and it's just waiting to build our code. As you know, pushing database code to production is not as easy as replacing some files. We need to generate the SQL DDL (Data Definition Language) statements that take our database code from old version to the new one.
 This is done through "migration" files. An excelent tool to manage and track those files is [Sqitch](http://sqitch.org/).
-This would be enougth if we would have used the database as a "dumb store" since, after the first version is deployed, there would be very rare and few changes to the schema, so writing those files by hand would not be that hard. We however, have a lot of the code in the database that guarantees the integrity of our data. We've also split that code into multiple files and directories. Having to remember what changed and where would be impossible so this is were the dev tools come in handy again. You do not have to remember what files you changed in order to implement a feature, you change any sql fiel you need, and at the end, when you have your feature ready to be pushed to production, you just run one command, and that migration file will be generated for you. This comes with one warning though. While most of the time, those statements will be exactly what you need to run, you will still have to review them and make sure they do not change something that they should not. This is especially needed when your feature involved changes to the tables holding the data (like renaming a column, adding an index). You can be a bit more relaxed when the changes involve only views and stored procedures since a mistake there can be fixed with a new version.
+
+This would be enougth if we would have used the database as a "dumb store" since, after the first version is deployed, there would be very rare and few changes to the schema, so writing those files by hand would not be that hard. We however, have a lot of the code in the database that guarantees the integrity of our data. We've also split that code into multiple files and directories. Having to remember what changed and where would be impossible so this is were the [subzero-cli](https://github.com/subzerocloud/subzero-cli) comes in handy again. You do not have to remember what files you changed in order to implement a feature, you change any sql file you need, and at the end, when you have your feature ready to be pushed to production, you just run one command, and that migration file will be generated for you.
 
 But anyway, let's see how actually that process goes
 
@@ -99,6 +100,19 @@ git commit -m "Initial dataset migration"
 git push
 ```
 
+# Pushing to Production
+
+After you've made sure all tests pass, and all the correct migrations are in git, you will push new code to production by creating a git tag.
+CircleCI will take care of building the new docker images, deploying the latest database migrations and tell ECR to start using the new images. 
+
+So the only step here is
+
+```
+git tag v0.0.1
+git push --tags
+```
+
+Now relax and watch CircleCI do the work
 
 # Incremental changes/migrations
 After you've finished work on some feature, you need to creat the migration file. Let's check that process.
@@ -161,9 +175,10 @@ GRANT SELECT(todo) ON TABLE todos TO anonymous;
 COMMIT TRANSACTION;
 ```
 
-The devtools correctly detected that only one view changed since your last migration and creted the appropriate DDL statements.
+`subzero-cli` detected that only one view changed since your last migration and creted the appropriate DDL statements.
 
 As with any new migration, remember to also add it to git
+*Note: before pushing, make sure you fix the test in `db/tests/rls.sql` and `openresty/rest/read.js`, they are failing now since we made a few changes to our api*
 
 ```sh
 git add db/migrations/
@@ -171,17 +186,10 @@ git commit -m "Change to the todos view"
 git push
 ```
 
-# Pushing to Production
-The step we've been all waiting for.
-After you've made sure all tests pass, and all the correct migrations are in git, you will push new code to production by creating a git tag.
-CircleCI will take care of building the new docker images, deploying the latest database migrations and tell ECR to start using the new images. 
-
-So the only step here is
-
-```
-git tag v0.0.1
+Once everything is green, you can push this new *feature* by tagging it
+```sh
+git tag v0.0.2
 git push --tags
 ```
 
-Now relax and watch CircleCI do the work
 
