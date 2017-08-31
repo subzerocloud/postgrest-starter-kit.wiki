@@ -433,11 +433,11 @@ Let's fix that in `db/authorization/privileges.sql`, add the lines.
 
 ```sql
 -- ...
-grant usage on sequence data.clients_id_seq to webuser;
-grant usage on sequence data.projects_id_seq to webuser;
-grant usage on sequence data.tasks_id_seq to webuser;
-grant usage on sequence data.task_comments_id_seq to webuser;
-grant usage on sequence data.project_comments_id_seq to webuser;
+grant usage on sequence data.client_id_seq to webuser;
+grant usage on sequence data.project_id_seq to webuser;
+grant usage on sequence data.task_id_seq to webuser;
+grant usage on sequence data.task_comment_id_seq to webuser;
+grant usage on sequence data.project_comment_id_seq to webuser;
 ```
 
 Now the request again
@@ -472,7 +472,9 @@ http://localhost:8080/rest/clients?select=id,created_on
 
 A lot of the times your views will be mostly a "mirror" of your underlying tables, maybe you'll rename or exclude a few columns, have some computed ones. In such cases, they automatically become "updatable views", meaning PostgreSQL knows how to handle an insert/update/delete on the view. However, there are cases when you create views that are a bit more complex like we did with `comments`. In such cases, you have to help out the database and tell it how to handle mutations on the view.
 
-First, we'll create our own function that knows how to route the data to the appropriate table. Since this function has to go in some schema, let's create one called `util`. We don't want to put it in the `api` schema since it will look like an endpoint that clients could call and we also don't want it in the `data` schema because it's a good idea to keep just table definitions there (probably it would be a good idea to move the `data.set_updated_on` function here too)
+First, we'll create our own function that knows how to route the data to the appropriate table. Since this function has to go in some schema, let's create one called `util`. We don't want to put it in the `api` schema since it will look like an endpoint that clients could call and we also don't want it in the `data` schema because it's a good idea to keep just table definitions there 
+
+[comment]: <> (we need a set_updated_on function)
 
 ```sh
 mkdir -p db/src/libs/util
@@ -483,8 +485,8 @@ echo "set search_path = util, public;" >> db/src/libs/util/schema.sql
 now create this file
 
 ```sql
--- db/src/libs/util/mutation_comments_view.sql
-create or replace function mutation_comments_view() returns trigger as $$
+-- db/src/libs/util/mutation_comments_trigger.sql
+create or replace function mutation_comments_trigger() returns trigger as $$
 declare
     c record;
     parent_type text;
@@ -540,7 +542,7 @@ $$ security definer language plpgsql;
 Remember to include this function in the schema file
 
 ```sh
-echo "\ir mutation_comments_view.sql;" >> db/src/libs/util/schema.sql
+echo "\ir mutation_comments_trigger.sql;" >> db/src/libs/util/schema.sql
 ```
 
 Include the `util` schema as a dependency in the `db/src/init.sql` file.
@@ -555,7 +557,7 @@ and the last step is to attach the function to the view as a trigger in `db/src/
 -- ...
 create trigger comments_mutation
 instead of insert or update or delete on comments
-for each row execute procedure util.mutation_comments_view();
+for each row execute procedure util.mutation_comments_trigger();
 ```
 
 Now the view looks just like another table with which we can work as usual.
@@ -574,6 +576,20 @@ http://localhost:8080/rest/comments| \
 python -mjson.tool
 ```
 
+the output will look like
+```json
+{
+  "id":3,
+  "body":"Hi there!",
+  "parent_type":"task",
+  "parent_id":1,
+  "project_id":null,
+  "task_id":1,
+  "created_on":"2017-08-29T02:04:29.35094+00:00",
+  "updated_on":null
+}
+```
+
 and an update now
 
 ```sh
@@ -587,7 +603,19 @@ curl -s -X PATCH \
 python -mjson.tool
 ```
 
-
+the output:
+```json
+{
+  "id":1,
+  "body":"This is going to be awesome!",
+  "parent_type":"project",
+  "parent_id":1,
+  "project_id":1,
+  "task_id":null,
+  "created_on":"2017-07-18T11:31:12+00:00",
+  "updated_on":null
+}
+```
 
 ## Progress
 
