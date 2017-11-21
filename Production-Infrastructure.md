@@ -154,9 +154,11 @@ export CERTIFICATE_ARN=""
 
 Create the loadbalancer (make sure you are in the root folder of your starter kit project in order for `aws` to find the `loudformation/loadbalancer.yml` template file )
 ```sh
+curl -SLO https://raw.githubusercontent.com/wiki/subzerocloud/postgrest-starter-kit/cloudformation/loadbalancer.yml
+
 aws cloudformation create-stack \
     --stack-name $CLUSTER_NAME-loadbalancer \
-    --template-body file://cloudformation/loadbalancer.yml \
+    --template-body file://loadbalancer.yml \
     --capabilities CAPABILITY_IAM \
     --parameters \
     ParameterKey=ClusterName,ParameterValue=$CLUSTER_NAME \
@@ -260,9 +262,11 @@ Right now we will use `DesiredCount=0` since our application is not deployed yet
 (db is empty and the OpenResty images are not uploaded, this will be done by CircleCI)
 
 ```sh
+curl -SLO https://raw.githubusercontent.com/wiki/subzerocloud/postgrest-starter-kit/cloudformation/application.yml
+
 aws cloudformation create-stack \
 --stack-name $COMPOSE_PROJECT_NAME \
---template-body file://cloudformation/application.yml \
+--template-body file://application.yml \
 --capabilities CAPABILITY_IAM \
 --parameters \
 ParameterKey=ClusterName,ParameterValue=$CLUSTER_NAME \
@@ -292,8 +296,13 @@ Now your code is in GitHub.
 
 ## CircleCI build pipeline
 
-The starter kit comes with a CircleCI [configuration file](https://github.com/subzerocloud/postgrest-starter-kit/blob/master/.circleci/config.yml)
-that will build your code and push it to production.
+The starter kit comes with a CircleCI [configuration file](https://raw.githubusercontent.com/wiki/subzerocloud/postgrest-starter-kit/circleci/config.yml) that will build your code and push it to production.
+
+```sh
+mkdir .circleci
+cd .circleci
+curl -SLO https://raw.githubusercontent.com/wiki/subzerocloud/postgrest-starter-kit/circleci/config.yml
+```
 
 - [Signup](https://circleci.com/signup/) to CircleCI using your Github account.
 - Add your project's Github repo to the list repos CircleCI will build when new code is pushed.
@@ -301,6 +310,6 @@ that will build your code and push it to production.
 Once you add your project, CircleCI will immediately start building your project. This is ok, it will not push it to production yet.
 *Note: When adding new repo in Circle 2 it does not build successfully the first time and it gives a: job "build" is not found, this cannot be fixed through a GUI 'rebuild', the build will be successful only on a new commit [Issue #13549](https://discuss.circleci.com/t/workflows-job-build-not-found/13549)*
 
-- In CircleCI interface, go to the configuration of your project and setup all the env variables listed in the config file [here](https://github.com/subzerocloud/postgrest-starter-kit/blob/master/.circleci/config.yml#L1-L15)
+- In CircleCI interface, go to the configuration of your project and setup all the env variables listed at the top of the config file
 
 With this last step, your production infrastructure is ready to receive the first version of your application.
