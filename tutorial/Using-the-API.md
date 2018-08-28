@@ -1,3 +1,4 @@
+## !!! This documentation is outdated. New version [here](https://docs.subzero.cloud).
 
 ## REST
 Let's just check a few examples:

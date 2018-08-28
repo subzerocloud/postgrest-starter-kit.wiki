@@ -1,3 +1,5 @@
+## !!! This documentation is outdated. New version [here](https://docs.subzero.cloud).
+
 ## Schemas
 
 ### Data Schema
