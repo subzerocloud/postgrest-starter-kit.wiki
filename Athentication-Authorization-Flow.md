@@ -1,3 +1,6 @@
+## !!! This documentation is outdated. New version [here](https://docs.subzero.cloud).
+
+
 ### Json Web Tokens
 PostgREST uses [Json Web Tokens](https://jwt.io) to authenticate users.
 A JWT looks like this 

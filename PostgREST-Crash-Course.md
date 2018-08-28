@@ -1,3 +1,6 @@
+## !!! This documentation is outdated. New version [here](https://docs.subzero.cloud).
+
+
 Assuming you have the stack up and running, here are the basic API calls you can make.
 For more in-depth reference check PostgREST [tutorials](https://postgrest.com/en/stable/tutorials/tut0.html) and the [api reference](https://postgrest.com/en/stable/api.html)
 

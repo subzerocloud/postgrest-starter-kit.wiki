@@ -1,3 +1,6 @@
+## !!! This documentation is outdated. New version [here](https://docs.subzero.cloud).
+
+
 ## Overview
 Every component (apart from the database) in this stack is packaged as a docker container. Because of this, it can be deployed to any infrastructure capable of running containers. In this section we'll explain how to setup [Amazon EC2 Container Service (ECS)](https://aws.amazon.com/ecs/) to run your containers and setup a PostgreSQL database in [Amazon Relational Database Service (RDS)](https://aws.amazon.com/rds/) that will hold your data (and most of the code).
 

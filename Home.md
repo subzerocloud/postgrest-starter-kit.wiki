@@ -1,4 +1,6 @@
-**WORK IN PROGRESS**
+## !!! This documentation is outdated. New version [here](https://docs.subzero.cloud).
+
+
 
 ### But Why?
 So what is this? Isn't PostgREST supposed to be just a binary that you connect to your database and you instantly get a REST API? Why the starter kit?

@@ -1,3 +1,6 @@
+## !!! This documentation is outdated. New version [here](https://docs.subzero.cloud).
+
+
 ### Docker
 Install [Docker](https://www.docker.com/community-edition) for you platform.
 

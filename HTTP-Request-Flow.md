@@ -1,3 +1,5 @@
+## !!! This documentation is outdated. New version [here](https://docs.subzero.cloud).
+
 
 ![Rquest Flow](https://github.com/subzerocloud/postgrest-starter-kit/wiki/request-flow.png?raw=true "Request Flow")
 
