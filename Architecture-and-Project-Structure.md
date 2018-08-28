@@ -1,3 +1,7 @@
+<span style="color: red">
+## !!! This documentation is outdated. New version [here](https://docs.subzero.cloud).
+</span>
+
 ### Architecture Choices
 
 From the architecture point of view, this setup tries to leverage the powerful features already present in the stack instead of implementing everything in one particular place (and in one language).

@@ -1,4 +1,7 @@
-**WORK IN PROGRESS**
+<span style="color: red">
+## !!! This documentation is outdated. New version [here](https://docs.subzero.cloud).
+</span>
+
 
 ### But Why?
 So what is this? Isn't PostgREST supposed to be just a binary that you connect to your database and you instantly get a REST API? Why the starter kit?

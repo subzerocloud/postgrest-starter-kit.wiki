@@ -1,3 +1,7 @@
+<span style="color: red">
+## !!! This documentation is outdated. New version [here](https://docs.subzero.cloud).
+</span>
+
 ## Overview
 In the [previous page](Production-Infrastructure) we have setup our production infrastructure and build pipeline (ECS/RDS/Github/CircleCI) and it's just waiting to build our code. As you know, pushing database code to production is not as easy as replacing some files. We need to generate the SQL DDL (Data Definition Language) statements that take our database code from the old version to the new one.
 This is done through "migration" files. An excellent tool to manage and track those files is [Sqitch](http://sqitch.org/).

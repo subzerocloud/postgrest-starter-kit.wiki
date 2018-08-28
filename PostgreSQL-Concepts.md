@@ -1,3 +1,7 @@
+<span style="color: red">
+## !!! This documentation is outdated. New version [here](https://docs.subzero.cloud).
+</span>
+
 If you haven't figured out by now, we've tricked you into being a DBA :). 90% of the work you'll do will be in the database, defining things there, as such, you need a solid understanding of concepts and how they are leveraged to create the API.
 
 Your reference, in this case, will almost always start with [PostgreSQL Manual](https://www.postgresql.org/docs/current/static/index.html).
